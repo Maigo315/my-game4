@@ -422,31 +422,40 @@ kbd{font:700 11px/1.1 system-ui;position:absolute;top:5px;left:5px;border-radius
 .handheld #team button.active{box-shadow:inset 0 0 0 3px #ffbd4f}
 .handheld #team .affected .flag,.handheld #team .locked .flag{display:block;top:0;right:0;font-size:11px;background:#743c76;color:white;padding:2px 3px;border-radius:8px}
 .handheld #directions{
-  grid-area:2/1;place-self:center;display:block;position:relative;
-  width:min(100%,calc(79dvh - max(48px,15dvh) - var(--inset-b)));height:auto;
-  margin-top:clamp(42px,15dvh,78px);max-width:none;aspect-ratio:1;border-radius:50%;
+  grid-area:2/1;width:min(100%,calc(79dvh - max(48px,15dvh) - var(--inset-b)));
+  margin-top:clamp(42px,15dvh,78px)
+}
+.upright #play{padding-top:max(5px,env(safe-area-inset-top))}
+.upright #controls{grid-template-columns:min(44%,244px) minmax(0,1fr);align-items:center}
+.upright #directions{width:min(100%,max(129px,23dvh),210px)}
+.upright #actions button{min-width:0}
+.upright #signal{font-size:clamp(10px,2.75vw,14px)}
+.roundPad #directions{
+  place-self:center;display:block;position:relative;
+  height:auto;
+  max-width:none;aspect-ratio:1;border-radius:50%;
   background:#183e39;box-shadow:0 4px #0b312c,0 0 0 3px #95b78a70,0 7px 15px #072e2a6b;
 }
-.handheld .wheel{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.roundPad .wheel{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wheel path{fill:#fff3d3;stroke:#e8cf92;stroke-width:1}
 .wheel path:nth-child(even){fill:#e1edc4;stroke:#c4d699}
 .wheel path.lit{fill:#ffc04b;stroke:#fff7c9;stroke-width:3}
-.handheld #directions button{
+.roundPad #directions button{
   position:absolute;inset:50% auto auto 50%;width:28%;height:28%;border-radius:50%;
   background:transparent;font-size:0;color:#4e4a30;transition:none;box-shadow:none;
   transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-113%);
 }
-.handheld #directions button:not(.wait):before,.handheld #directions .steering:before{
+.roundPad #directions button:not(.wait):before,.roundPad #directions .steering:before{
   content:'';width:51%;height:51%;background:currentColor;
   clip-path:polygon(50% 0,100% 50%,82% 68%,62% 46%,62% 100%,38% 100%,38% 46%,18% 68%,0 50%);
 }
-.handheld #directions .wait{
+.roundPad #directions .wait{
   transform:translate(-50%,-50%);width:31%;height:31%;font-size:clamp(11px,1.5vw,16px);
   line-height:1.1;white-space:nowrap;background:linear-gradient(#c6f29d,#99d587);color:#214d3a;box-shadow:inset 0 -3px #6aaf72
 }
-.handheld #directions.waiting .wait,.handheld #directions .aim{background:#ffbf4e}
-.handheld #directions .wait.steering{font-size:0;background:#ffda86;box-shadow:inset 0 -3px #d39446}
-.handheld #directions .steering:before{transform:rotate(var(--heading))}
+.roundPad #directions.waiting .wait,.roundPad #directions .aim{background:#ffbf4e}
+.roundPad #directions .wait.steering{font-size:0;background:#ffda86;box-shadow:inset 0 -3px #d39446}
+.roundPad #directions .steering:before{transform:rotate(var(--heading))}
 .handheld #actions{
   grid-area:2/3;align-self:center;gap:var(--space);height:min(100%,max(220px,1.52 * var(--rail)));
   grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));
@@ -493,6 +502,13 @@ kbd{font:700 11px/1.1 system-ui;position:absolute;top:5px;left:5px;border-radius
   .handheld #team{height:38px}
   .handheld #field{--journal:38px}
 }
+
+.zoom{border-radius:16px;background:#e5efd6;padding:9px 10px 11px}
+.zoomTitle,.levels{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.zoomTitle{color:#28634b;font-size:15px;margin:0 3px 7px}
+.zoomTitle span{font-size:12px}
+.levels button{flex:1;min-width:0;min-height:42px;padding:0;background:#fffcef;font-size:clamp(12px,3.6vw,16px);color:#375641;border-radius:12px;box-shadow:0 2px #bdcb9f}
+.levels button[aria-pressed=true]{background:#24705b;color:white;box-shadow:0 2px #195141}
 </style>
 </head>
 <body>
@@ -550,6 +566,7 @@ globalThis.Mochi = (() => {
     hunger:3, heal:3, benchHeal:4, moodRegen:6, rest:3, spikes:4, waterCost:2, jump:0.32, spore:0.7, drop:0.26,
     tail:0.65, enemyCast:0.27, wind:0.4, power:28, range:12, windDamage:20, windRadius:2, defenseKnee:6,
     napRate:.19, wakeNear:.7, wakeRoom:.36, houseRate:.16, supportRate:.24, supportRange:5,
+    houseEnemies:9, towerEnemies:10, houseTraps:['glue','spin','pop','scare','boom','pop','glue','spin','scare','pop','glue'],
     supportDelay:9, plantRate:.17, plantDelay:12, patches:2, wildPatchLimit:5, breakChance:.72,
     defenseTail:7, heavyHit:9, plusChance:.28, doublePlus:.08, deepSpikes:8, deepMirrors:3,
     stickyHit:.23, wool:.35, shadeBonus:1.3, overtime:2, roam:.32,
@@ -839,7 +856,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       this.cues.push({kind,title,body,icon,ms})
     }
     sayAt(p,msg){return this.inSight(p)?this.say(msg):false}
-    effect(p,text,color='#ffdf79'){if(this.inSight(p))this.fx.push({p,text,color})}
+    effect(p,text,color='#ffdf79',cause){if(this.inSight(p))this.fx.push({p,text,color,cause})}
     name(u){return (u.title?Mochi.titles[u.title][0]+' ':'')+S[u.kind].name}
     has(u,key){return S[u.kind].skills.includes(key)}
     ally(kind,id=++this.serial){
@@ -880,7 +897,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       this.house=null
       if(this.draws.house){
         const guaranteed=this.def.house===1
-        this.house={room:guaranteed?this.room[this.stairs]:this.pick([1,2,3,5].filter(i=>i!==this.home?.room)),opened:false,count:guaranteed?7:5}
+        this.house={room:guaranteed?this.room[this.stairs]:this.pick([1,2,3,5].filter(i=>i!==this.home?.room)),opened:false}
       }
       this.treat=null
       if(this.draws.snack){
@@ -906,18 +923,40 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       if(this.ownerDue)this.arriveOwner()
       this.look()
     }
+    burstLoss(u,rate){return Math.min(Math.max(0,u.hp-1),Math.ceil(u.max*rate))}
     fillHouse(){
       const h=this.house
-      const cells=this.shuffle(this.vacant().filter(p=>this.room[p]===h.room))
-      // Keep the approaches clear. A pack guards the treasure, not the threshold.
-      cells.sort((a,b)=>Number(dirs.some(d=>this.room[b+d]<0))-Number(dirs.some(d=>this.room[a+d]<0)))
+      // Keep the first step from every corridor free, including diagonal approaches.
+      let cells=this.shuffle(this.vacant().filter(p=>this.room[p]===h.room&&
+        !dirs.some(d=>this.room[p+d]<0&&this.ground.has(p+d))))
+      // On the mandatory floor, leave a walkable line from each doorway to the stairs.
+      // The pack can still close those gaps after it wakes.
+      if(this.room[this.stairs]===h.room){
+        const lane=new Set()
+        for(const p of this.rooms[h.room].cells){
+          if(!this.ground.has(p)||!Mochi.axes.some(d=>this.room[p+d]<0&&this.ground.has(p+d)))continue
+          let q=p
+          while(q!==this.stairs&&!lane.has(q)){
+            lane.add(q)
+            const d=search(q,a=>this.room[a]===h.room&&this.ground.has(a),a=>a===this.stairs,Mochi.axes)
+            if(!d)break
+            q+=d
+          }
+        }
+        cells=cells.filter(p=>!lane.has(p))
+      }
+      const treasure=['tea','song','polish','rush','star']
+      const extra=Math.min(3,Math.floor((this.rooms[h.room].cells.length-42)/14))
+      const available=cells.length-treasure.length
+      h.count=Math.min((this.def.house===1?R.towerEnemies:R.houseEnemies)+extra,Math.ceil(available*.56))
+      const traps=Math.min(8+extra,available-h.count)
       const pack=this.shuffle([...this.def.pool])
       for(let i=0;i<h.count;i++){
         const e=this.spawn(pack[i]||this.pick(this.def.pool),cells.pop())
         e.resident=e.asleep=true
       }
-      if(this.item)for(const id of ['tea','song','polish','rush','star'])this.items.set(cells.pop(),this.item(id))
-      for(const id of ['glue','spin','pop','scare'])this.traps.set(cells.pop(),{id,seen:false})
+      if(this.item)for(const id of treasure)this.items.set(cells.pop(),this.item(id))
+      for(const id of R.houseTraps.slice(0,traps))this.traps.set(cells.pop(),{id,seen:false})
     }
     sealed(e){return e.resident&&!this.house?.opened}
     wake(e){
@@ -1018,7 +1057,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         this.apply(b,'poison',undefined,true,a)
       if(b.hp&&!this.end&&this.has(a,'ooze')&&this.random()<R.stickyHit)this.apply(b,'sticky',2)
     }
-    damage(b,num,a=null,fixed=false){
+    damage(b,num,a=null,fixed=false,cause){
       if(this.end||b.hp<=0)return
       if(!fixed&&a){
         if(this.has(a,'hall')&&this.room[this.pos(a)]<0)num=Math.ceil(num*1.25)
@@ -1036,7 +1075,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         if(b.ai==='chick')b.flee=true
       }
       delete b.status.stone
-      this.effect(p,'−'+num,b.enemy?'#ffec88':'#ff9b89')
+      this.effect(p,'−'+num,cause==='poison'?'#efb7ff':b.enemy?'#ffec88':'#ff9b89',cause)
       const source=a?.enemy&&!b.enemy?this.name(a)+'から ':''
       this.sayAt(p,source+this.name(b)+'に '+num+' ダメージ。')
       if(!b.hp){
@@ -1501,7 +1540,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   add('quilt','armor','つぎはぎ羽織','限定。ぼうぎょ＋3。たいりょく半分以下なら、さらに＋8。',Infinity,'def',3)
   add('acorn','charm','どんぐり時計','限定。主人公は倍速になるが、おなかも倍の速さで減る。',Infinity,'clock')
   const traps={
-    pop:['ぱんっのわな','hurt',6],boom:['どかーんのわな','hurt',12],
+    pop:['ぱんっのわな','hurt',.25],boom:['どかーんのわな','hurt',.5],
     blow:['ふきとばしのわな','blow'],poison:['どくのわな','state','poison'],
     sleep:['ねむりのわな','state','sleep'],spin:['ぐるぐるのわな','state','confuse'],
     mute:['だんまりのわな','state','mute'],curse:['のろいのわな','curse'],
@@ -1597,7 +1636,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       return stop
     },
     tick(u,prev,rest=false){
-      if(!rest&&prev.poison&&u.status.poison)this.damage(u,1)
+      if(!rest&&prev.poison&&u.status.poison)this.damage(u,1,null,true,'poison')
       if(!u.hp||this.end)return
       if(!rest&&prev.regen&&u.status.regen)this.heal(u,2)
       for(const k in prev){
@@ -1755,7 +1794,12 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       this.sayAt(before,name+'！');this.effect(before,'！','#ff8982')
       const eq=this.bag.filter(i=>i.on)
       switch(key){
-        case 'hurt':this.damage(u,val);break
+        case 'hurt':{
+          const loss=this.burstLoss(u,val)
+          if(loss>0)this.damage(u,loss)
+          detail='最大たいりょくの'+val*100+'% ・ '+(loss>0?this.name(u)+' −'+loss:'残り1でふんばった！')
+          break
+        }
         case 'state':{
           const applied=this.apply(u,val,undefined,false)
           detail=applied?status[val][0]+' ・ '+u.status[val]+'行動　'+status[val][2]:'効果を防いだ！'
@@ -1796,7 +1840,6 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
           for(const e of this.foes){this.wake(e);delete e.status.sleep;e.bond=Math.max(0,e.bond-25)}
           detail='みんなが目を覚まし、友好度が下がった。'
       }
-      if(key==='hurt')detail=this.name(u)+'のたいりょく −'+(hp-u.hp)
       if(key==='blow'&&this.p!==before)detail='風で '+dist(before,this.p)+'マス 飛ばされた！'
       if(key==='warp'&&this.p!==before)detail='別の場所へ飛ばされた！'
       if(key==='scare'&&mood>u.mood)detail='きげん −'+(mood-u.mood)
@@ -2477,7 +2520,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   // change of control and second step of a fast enemy in its own scene.
   function pace(scenes){
     const first=scenes[0]
-    const quiet=v=>!v.fx.length&&!v.cues.length&&!v.strikes.length&&!v.projectile
+    const quiet=v=>v.fx.every(f=>f.cause==='poison')&&!v.cues.length&&!v.strikes.length&&!v.projectile
     if(first?.action!=='move'||!quiet(first.view)||
       Mochi.dist(first.prev.get(first.view.active.id),first.view.p)!==1)return scenes
     const delays=new Map()
@@ -2489,7 +2532,11 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       if(!e||e.charge||!prev.has(actor)||Mochi.dist(prev.get(actor),e.p)!==1)break
       delays.set(actor,Math.min(.48,.2+.07*delays.size))
     }
-    if(delays.size)scenes.splice(0,delays.size+1,{...first,view:scenes[delays.size].view,delays})
+    if(delays.size){
+      const view=scenes[delays.size].view
+      view.fx=scenes.slice(0,delays.size+1).flatMap(s=>s.view.fx)
+      scenes.splice(0,delays.size+1,{...first,view,delays})
+    }
     return scenes
   }
   function record(g,cmd,arg,aux){
@@ -2513,7 +2560,15 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         structuredClone({active,hero,team,rest,foes,items,bag,traps,home:g.home}),delta,
         {log:g.log.slice(),seen:new Set(g.seen),house:g.house&&{...g.house}})
       view.look()
-      scenes.push({view,action,prev,actor:actor?.id})
+      // Show a routine poison tick on the action that incurred it. Never fold a
+      // defeat, a switch, a relocation or a second impact into another action.
+      const prior=scenes.at(-1)
+      if(action==='status'&&prior&&prior.actor===actor?.id&&last.active.id===g.active.id&&
+        last.p===g.p&&!g.end&&(!actor||actor.hp>0)&&!delta.cues.length&&!delta.strikes.length&&
+        !delta.projectile&&delta.fx.length===1&&delta.fx[0].cause==='poison'){
+        prior.view=Object.assign(view,{fx:last.fx.concat(delta.fx),cues:last.cues,
+          strikes:last.strikes,projectile:last.projectile})
+      }else scenes.push({view,action,prev,actor:actor?.id})
       prev=positions(g)
     }
     if(g.act(cmd,arg,aux,capture))return pace(scenes)
@@ -3165,6 +3220,8 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   const xDir=d=>Math.sign(Math.abs(d)>1?d-Math.sign(d)*W:d)
   // Build a viewport-sized background once per scene. During a step only
   // the camera offset and moving sprites change. Keep one extra tile for panning.
+  const zoom={levels:[100,115,130,150,175],default:130}
+  zoom.value=zoom.default
   let camera,cached
   function background(g,left,top,cols,height,motion){
     const ground=Mochi.landscape(g,tiles)
@@ -3172,8 +3229,8 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     const reach=dist(prev,g.p),pad=reach<=5?Math.max(1,reach):1
     const width=cols*unit
     if(!motion||cached?.motion!==motion||cached.ground!==ground||cached.width!==width||cached.height!==height){
-      const originX=x(g.p)-Math.floor(cols/2)-pad,originY=Math.floor(y(g.p)+.5-height/160)-pad
-      const w=cols+pad*2,h=Math.ceil(height/unit)+pad*2+1
+      const originX=Math.floor(x(g.p)+.5-cols/2)-pad,originY=Math.floor(y(g.p)+.5-height/160)-pad
+      const w=Math.ceil(cols)+pad*2+1,h=Math.ceil(height/unit)+pad*2+1
       if(backdrop.width!==w*unit)backdrop.width=w*unit
       if(backdrop.height!==h*unit)backdrop.height=h*unit
       const casters=[g.active,...g.foes].filter(u=>u.charge&&g.visible.has(g.pos(u)))
@@ -3211,11 +3268,13 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       return prev==null||dist(prev,p)>5?axis(p):axis(prev)+(axis(p)-axis(prev))*phase(u)
     }
     const ratio=board.clientWidth/Math.max(1,board.clientHeight)
-    const cols=ratio<1.12?9:ratio<1.4?11:ratio<1.6?13:ratio<2?15:17
-    const width=unit*cols,height=width/ratio
+    const base=ratio<1.12?9:ratio<1.4?11:ratio<1.6?13:ratio<2?15:17
+    // A fractional number of tiles can fit. Center on the sprite, including at the edges.
+    const width=Math.round(unit*base*100/zoom.value),height=Math.round(width/ratio)
+    const cols=width/unit
     if(!Number.isFinite(height)||height<=0)return
-    if(board.width!==width||board.height!==Math.floor(height)){board.width=width;board.height=height}
-    const left=coord(g.active,g.p,x)-Math.floor(cols/2),top=coord(g.active,g.p,y)+.5-height/160
+    if(board.width!==width||board.height!==height){board.width=width;board.height=height}
+    const left=coord(g.active,g.p,x)+.5-cols/2,top=coord(g.active,g.p,y)+.5-height/160
     camera={left,top,cols}
     background(g,left,top,cols,height,motion)
     for(const u of [...g.foes,g.active]){
@@ -3280,7 +3339,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       ctx.arc(x(p)*10+5,y(p)*10+5,e.enemy?6:9,0,Math.PI*2);ctx.fill()
     }
   }
-  Object.assign(Mochi,{draw,mini,position,select,icon,pic,itemIcon,walkFrame,frames,marks,atlas,tiles})
+  Object.assign(Mochi,{zoom,draw,mini,position,select,icon,pic,itemIcon,walkFrame,frames,marks,atlas,tiles})
 })()
 
 </script><script>
@@ -3356,14 +3415,15 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   function animate({view:g,prev,action:cmd,delays},crowd,complete){
     const started=performance.now()
     cancelAnimationFrame(frame)
-    const hit=new Set(g.fx.filter(f=>f.text.startsWith('−')).map(f=>f.p))
+    const impacts=g.fx.filter(f=>f.cause!=='poison')
+    const hit=new Set(impacts.filter(f=>f.text.startsWith('−')).map(f=>f.p))
     const walk=prev.get(g.active.id)!==g.p&&cmd!=='change'
     const hitTime=g.projectile?240:g.strikes.length?205:cmd==='attack'?175:0
     const asleep=cmd==='wait'&&g.forcedWait
     const duration=hitTime||(cmd==='enemy'?(crowd?55:84):walk?155:asleep?330:110)
-    const wait=g.fx.length?Math.max(265,duration+60):cmd==='talk'?360:duration
+    const wait=impacts.length?Math.max(265,duration+60):cmd==='talk'?360:duration
     if(reduced.matches||g.cues.some(e=>e.kind==='floor')){
-      draw(g);return hitTime||g.fx.length?300:asleep?230:75
+      draw(g);return hitTime||impacts.length?300:asleep?230:75
     }
     const strikes=new Map(g.strikes.map(s=>[s.id,s.dir]))
     if(cmd==='attack'&&!strikes.size)strikes.set(g.active.id,g.face)
@@ -3457,12 +3517,20 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   const $=id=>document.getElementById(id),dialog=$('panel'),inside=$('inside')
   const {motion,marks}=Mochi
   let g=null,shown=null,turnOnly=false,sound=true,audio,backPage=null,held=null
-  let teamKey='',canQueue=false,contact=null
+  let teamKey='',canQueue=false,contact=null,pendingMenu=false
   const {tuning,sector}=Mochi.pad
   const landscape=matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 940px)')
+  const portrait=matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 1024px)')
+  const {zoom}=Mochi
+  const zoomKey='mochime-dungeon.zoom'
+  try{
+    const saved=Number(localStorage.getItem(zoomKey))
+    if(zoom.levels.includes(saved))zoom.value=saved
+  }catch{} // Some file viewers do not provide persistent storage.
   function stopWalking(){
     if(held)clearTimeout(held.timer)
     held=null
+    pendingMenu=false
     contact=null
     lightPad(-1)
   }
@@ -3660,6 +3728,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       refresh()
       if(g.end)finish()
       else if(prompt&&!g.forcedWait)landmark()
+      else if(pendingMenu)menu()
       else resume()
     })
   }
@@ -3676,7 +3745,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       const offset=stacks.get(fx.p)||0
       stacks.set(fx.p,offset+1)
       Object.assign(s.style,{left:100*x+'%',top:'calc('+100*y+'% - '+offset*22+'px)',color:fx.color,
-        animationDelay:'35ms'})
+        animationDelay:fx.cause==='poison'?'0ms':'35ms',animationDuration:fx.cause==='poison'?'.4s':''})
     }
     if(cmd==='enemy'&&g.strikes.length){
       beep([155,88],.09)
@@ -3714,9 +3783,10 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     chapter('face','歩く・向きを変える',[
       ['歩く','8方向パッドをタップ。押し続けると連続で歩くよ。新しい敵の接近や拾い物で止まったら、もう一度押そう。'],
       ['向き','マスをタップして黄色い矢印を合わせよう。敵にぶつかっても攻撃しないよ。'],
-      ['足踏み','パッドの中央で1ターン待てるよ。すやすや・かちこちの間は自動で進むよ。']
+      ['倍率','右上のメニューで迷宮を拡大できるよ。広く見渡したいときは100%に戻そう。'],
+      ['足踏み','パッドの中央で1行動待てるよ。すやすや・かちこちの間は自動で進むよ。']
     ],true)
-    chapter('face','横向きの丸いパネル',[
+    chapter('face','スマホの丸いパネル',[
       ['移動','矢印を押すと1歩。長押ししたまま滑らせると、次の歩みから方向が変わるよ。'],
       ['止まる','中央に滑らせてひと休み。外に戻すと歩き出すよ。敵や危険で止まったら指を離して押し直そう。'],
       ['足踏み','中央を直接タップすると1行動だけ待つよ。'],
@@ -3735,6 +3805,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     ])
     chapter('attack','罠・鏡・危険な床',[
       ['罠','正面の空いたマスに素振りをすると隠れた罠を見つけるよ。見つけた罠は「あしもと」からふめるよ。'],
+      ['破裂','ぱんっは最大たいりょくの'+traps.pop[2]*100+'%、どかーんは'+traps.boom[2]*100+'%を失うよ。罠では1残るけど、その後の攻撃やどくに気をつけてね。'],
       ['床','白い光はどうぐ。赤い縞はとげ、氷はつるつる床。とげと氷は敵には効かないよ。'],
       ['鏡','矢印の鏡はつえとすいすいまほうを跳ね返すよ。正面に気をつけてね。']
     ])
@@ -3754,6 +3825,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     chapter('book','パソコンの操作',[
       ['移動','矢印・テンキー・WASD。斜めは Q E / Y V。隣の床をクリックしても1歩。右クリックか Shift ＋ 方向で向きだけ変更。'],
       ['行動','Z こうげき ／ X わざ ／ T はなす ／ G めのあいず ／ R なげる ／ Space 足踏み ／ Enter 階段'],
+      ['倍率','＋ と − で拡大・縮小。0 で標準の'+zoom.default+'%に戻るよ。'],
       ['確認','I どうぐ ／ B あしもと ／ C 仲間 ／ 1〜4 交代 ／ 仲間の顔を右クリックでようす ／ M 地図 ／ Esc メニュー']
     ])
     p('<small>ページを閉じると冒険は終了するよ。</small>')
@@ -3973,6 +4045,11 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       btn(box,itemIcon(i.type)+g.label(i),()=>mix?materials(i):pick(i,null,again))
     if(!box.children.length)p('今は選べる装備がないよ。また来てね。')
   }
+  function trapInfo(t){
+    if(!t?.seen)return
+    const [,kind,rate]=traps[t.id]
+    if(kind==='hurt')p('最大たいりょくの'+rate*100+'%のダメージ。今ふむと '+g.active.hp+' → '+(g.active.hp-g.burstLoss(g.active,rate))+'。罠だけでは0にならないよ。')
+  }
   function feet(){
     if(g.landmark(g.p))return landmark()
     page('あしもと')
@@ -3980,6 +4057,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     p(terrain[g.tiles[g.p]]+(trap?.seen?' ・ '+traps[trap.id][0]:''))
     if(g.stairs===g.p)btn(row(),'階段を降りる',()=>act('stairs'),'primary')
     if(trap?.seen){
+      trapInfo(trap)
       if(trap.owner)p((trap.owner===g.active.id?'自分が残した罠だよ。':'どろどろもちめが残した罠だよ。')+'敵にも効くよ。')
       btn(row(),'ふむ',()=>act('stepTrap'),'danger')
     }
@@ -4100,8 +4178,29 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     const journal=node('ol','','journal')
     for(const msg of [...g.log].reverse())node('li',msg,'',journal)
   }
+  function setZoom(percent){
+    stopWalking()
+    close()
+    zoom.value=percent
+    try{localStorage.setItem(zoomKey,String(percent))}catch{}
+    hover.hidden=true
+    $('effects').replaceChildren()
+    draw(g)
+  }
+  // Escape should stop a held walk even when there is no gap between frames.
+  function pauseWalk(){
+    stopWalking()
+    pendingMenu=canQueue
+  }
   function menu(){
     page('ひとやすみ')
+    const selection=node('section','','zoom')
+    node('div','<b>迷宮の表示倍率</b><span>標準 '+zoom.default+'%</span>','zoomTitle',selection)
+    const levels=node('div','','levels',selection)
+    for(const percent of zoom.levels){
+      const b=btn(levels,percent+'%',()=>setZoom(percent))
+      b.setAttribute('aria-pressed',String(percent===zoom.value))
+    }
     const box=list()
     btn(box,icon('book')+'あそびかた',()=>guide(menu))
     btn(box,'仲間のようす',team);btn(box,'地図とおやつのかね',map)
@@ -4180,8 +4279,9 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   document.addEventListener('visibilitychange',()=>{resetInput();resume()})
   // An extra finger cancels the gesture and cannot trigger the button under it.
   const touches=new Set()
-  let multi=false
+  let multi=false,pressedInDialog=false
   addEventListener('pointerdown',e=>{
+    pressedInDialog=dialog.contains(e.target)
     stopWalking()
     if(e.pointerType!=='touch')return
     if(e.isPrimary){touches.clear();multi=false}
@@ -4210,7 +4310,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     if(e.button!==0||!e.isPrimary)return
     e.preventDefault()
     if(motion.busy&&!canQueue)return
-    if(landscape.matches){
+    if(landscape.matches||portrait.matches){
       const index=directionAt(e,true)
       if(index===-1||index===null&&motion.busy)return
       pad.setPointerCapture(e.pointerId)
@@ -4229,7 +4329,11 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     button.setPointerCapture(e.pointerId)
     startStride(e.pointerId,d)
   })
-  pad.addEventListener('pointermove',e=>{
+  // Use fresh coordinates before the next animation frame when available.
+  // The normal pointermove fallback may repeat the same sector, which is a no-op.
+  pad.addEventListener('pointerrawupdate',steer)
+  pad.addEventListener('pointermove',steer)
+  function steer(e){
     if(contact?.id!==e.pointerId)return
     const index=directionAt(e,false)
     if(index===contact.index)return
@@ -4242,9 +4346,12 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       held.slid=true
       held.d=index===null?null:dirs[index]
     }
-  })
+  }
   for(const event of ['click','contextmenu'])$('play').addEventListener(event,e=>{
-    if(motion.busy){e.preventDefault();e.stopImmediatePropagation()}
+    if(motion.busy){
+      if(event==='click'&&e.target.closest('#menu'))pauseWalk()
+      e.preventDefault();e.stopImmediatePropagation()
+    }
   },true)
   function social(fn){
     const here=g.residentAt(g.p+g.face)
@@ -4281,10 +4388,14 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   }
   const lightPad=Mochi.pad.mount(pad,dirs)
   function fitControls(){
-    document.documentElement.classList.toggle('handheld',landscape.matches)
+    const classes=document.documentElement.classList
+    classes.toggle('handheld',landscape.matches)
+    classes.toggle('upright',portrait.matches)
+    classes.toggle('roundPad',landscape.matches||portrait.matches)
     resetInput()
   }
   landscape.addEventListener('change',fitControls)
+  portrait.addEventListener('change',fitControls)
   fitControls()
   $('start').onclick=()=>start();$('how').onclick=()=>guide()
   $('player').onclick=()=>companion(g.active)
@@ -4317,6 +4428,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         p(i.known?items[i.id].desc:'まだ調べていないよ。上に乗ると名前がわかるよ。')
       }
       if(g.tiles[q]==='*')p('動かせないこだま鏡。つえの光やすいすいまほうを、来た方向に跳ね返すよ。')
+      trapInfo(t)
       if(g.tiles[q]==='^')p('踏むとたいりょくが'+R.spikes+'減るよ。ふわふわなら平気。')
     }
   }
@@ -4340,13 +4452,19 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   $('feet').onclick=feet
   $('fire').onclick=()=>act('fire')
   dialog.oncancel=e=>{e.preventDefault();if(backPage)backPage();else if(!g?.end)close()}
-  dialog.onclick=e=>{if(e.target===dialog&&!g?.end)close()}
+  // A held finger can finish on a newly opened modal. Only accept a click
+  // that started inside it, so releasing the pad cannot dismiss a prompt.
+  dialog.addEventListener('click',e=>{
+    if(e.detail&&!pressedInDialog){e.preventDefault();e.stopImmediatePropagation();return}
+    if(e.target===dialog&&!g?.end)close()
+  },true)
   const keys={ArrowUp:0,ArrowRight:2,ArrowDown:4,ArrowLeft:6,KeyW:0,KeyD:2,KeyS:4,KeyA:6,KeyQ:7,KeyE:1,KeyY:5,KeyV:3,
     Numpad8:0,Numpad9:1,Numpad6:2,Numpad3:3,Numpad2:4,Numpad1:5,Numpad4:6,Numpad7:7}
   addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey)return
     if(motion.busy){
-      if(canQueue&&!e.repeat&&!e.shiftKey&&e.code in keys){stopWalking();startStride(e.code,dirs[keys[e.code]])}
+      if(e.code==='Escape'&&!e.repeat)pauseWalk()
+      else if(canQueue&&!e.repeat&&!e.shiftKey&&e.code in keys){stopWalking();startStride(e.code,dirs[keys[e.code]])}
       e.preventDefault();return
     }
     if(dialog.open){
@@ -4362,6 +4480,12 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     }
     if(!g){
       if(e.code==='Enter'&&document.activeElement===document.body){e.preventDefault();start()}
+      return
+    }
+    if(['+','-','=','0'].includes(e.key)){
+      e.preventDefault()
+      const i=zoom.levels.indexOf(zoom.value)+(e.key==='-'?-1:1)
+      if(!e.repeat)setZoom(e.key==='0'?zoom.default:zoom.levels[i]??zoom.value)
       return
     }
     const fn={KeyZ:()=>act('attack'),KeyT:()=>social(()=>act('talk')),KeyG:()=>social(signals),KeyB:feet,KeyR:()=>act('fire'),KeyX:skill,KeyC:team,KeyI:bag,KeyM:map,
