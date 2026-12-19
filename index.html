@@ -583,8 +583,8 @@ globalThis.Mochi = (() => {
     plusLimit:99, stolenMood:30, snackRate:.20, homeRate:.20, islandRate:.30,
     restHP:35, restMood:20, smithPlus:2, refillLimit:1,
     ownerHP:2.3, ownerAttack:4, ownerDefense:2, rageRate:.35, friendRate:.32, calls:2,
-    coldHunger:2, freezeBonus:1.3, shopRate:.18, coinDrop:.34, clerkSpawn:6, clerkLimit:6,
-    leapRate:.38, leapDelay:5, blizzardDamage:30, blizzardRadius:2, blizzardDelay:5, crisisRate:.3,
+    coldHunger:2, freezeBonus:1.3, shopRate:.18, coinDrop:.16, clerkSpawn:6, clerkLimit:6,
+    leapRate:.26, leapDelay:7, blizzardDamage:30, blizzardRadius:2, blizzardDelay:6, crisisRate:.3,
     shellTurns:4, shellRate:.25, shellDelay:9, stubbornRate:.35,
     chillyRate:.28, sneakyRate:.28, sneakyDelay:12,
     heroAttackLevels:lv=>lv-1-Math.floor(Math.max(0,lv-6)/2),
@@ -632,7 +632,7 @@ globalThis.Mochi = (() => {
   kind('snail','かたつむり','どうぶつ','hunt','polished',['melt'],['からの模様、よく見ると迷宮だよ。','三つぶん磨いた、つやつやのが好き。'])
   kind('toxin','どく','まもの','hunt','resist',['venom'],['手をつないだら、ぴりっとするかも。','二度へっちゃらなら、一緒に行けるね。'])
   kind('fox','きつね','どうぶつ','hunt','sweet',['trick'],['あれ？　さっきと顔が違うよ。','和菓子をひとつ、しっぽにのせて。'])
-  kind('long','なが','もちめ','hunt','syrup',['reach'],['にょきっ。遠くまで手が届くんだ。','シロップ、ひとくち分けてくれる？'])
+  kind('long','なが','もちめ','hunt','syrup',['reach'],['にょきっ。……あ、また奥の子に当たっちゃった！','巻き込んだ子にあげるシロップ、分けてくれる？'])
   kind('rabbit','うさぎ','どうぶつ','hunt','leapt',['leap','crisis'],['ぴょんぴょん！　雪の上ははずむね！','二度も受け止めてくれたら、もう友だち！'])
   kind('snowman','ゆきだるま','しぜん','turret','unfrozen',['blizzard','chilly'],['しゃららん。ここではずっと元気だよ。','こおらないなんて、あったかい子だね！'])
   kind('white','しろ','もちめ','hunt','pure',['pure'],['まっしろ、まっさら。なにもつかないよ。','きれいな色だね。はじいちゃってごめんね。'])
@@ -682,8 +682,8 @@ globalThis.Mochi = (() => {
     octo:[22,8,3,10],cap:[31,8,2,10],box:[23,9,6,12],chick:[18,10,3,11],bird:[42,18,5,22],
     fairy:[20,13,3,12],youth:[34,13,7,16],slime:[40,11,5,14],
     black:[31,13,6,16],sheep:[32,13,6,16],worker:[46,18,9,28],
-    long:[38,14,4,32],rabbit:[24,14,4,31],snowman:[40,13,6,34],
-    white:[34,13,6,31],stone:[36,12,13,33],merchant:[420,165,26,120]
+    long:[38,24,4,35],rabbit:[24,23,4,34],snowman:[40,19,6,37],
+    white:[34,22,6,34],stone:[36,19,13,36],merchant:[420,165,26,120]
   }
   const brook=['box','chick','fairy','youth','slime'],night=['fairy','youth','slime','black','sheep']
   const floors = [
@@ -727,9 +727,9 @@ globalThis.Mochi = (() => {
     ['氷花の広場','ゆきだるまもちめは動かないけど、周囲5×5に冷たい風を放つよ。'],
     ['白銀のさざ波','しろもちめは状態変化が効かないよ。いしもちめが固くなったら少し待とう。'],
     ['雪見の鐘楼','最後の階段へ！ ハウスを抜けて、持てる力を出し切ろう。']
-  ].forEach(([name,tip],i)=>floors.push({name,tip,pool:snow,count:5+Math.floor(i/2),
+  ].forEach(([name,tip],i)=>floors.push({name,tip,pool:snow,count:4+Math.floor(i/2),
     snow:true,island:true,house:i===4?1:rules.houseRate,
-    stats:i<2?{}:{long:[42,15,4,35],rabbit:[27,15,4,34],snowman:[44,13,6,37],white:[38,14,6,34],stone:[40,13,14,36]}}))
+    stats:i<2?{}:{long:[42,27,4,38],rabbit:[27,26,4,37],snowman:[44,21,6,40],white:[38,24,6,37],stone:[40,21,14,39]}}))
   const terrain = {'H':'住処の家具','#':'壁','X':'外壁','.':'床','~':'水','o':'谷','^':'とげマス','=':'つるつる床','*':'こだま鏡','>':'階段'}
   const W=37,H=23, dirs=[-W,-W+1,1,W+1,W,W-1,-1,-W-1], axes=[1,W,-1,-W]
   const x=p=>p%W, y=p=>Math.floor(p/W), dist=(p,q)=>Math.max(Math.abs(x(p)-x(q)),Math.abs(y(p)-y(q)))
@@ -1482,7 +1482,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         if(this.random()<R.drop)this.dropLoot?.(e.p)
         else if(this.random()<R.coinDrop&&this.coinValue){
           const q=this.floorSpace?.(e.p)
-          if(q!=null&&!this.piles.has(q))this.piles.set(q,this.coinValue())
+          if(q!=null&&!this.piles.has(q))this.piles.set(q,Math.max(10,Math.round(this.coinValue()*.7/10)*10))
         }
       }
     },
@@ -1510,7 +1510,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       if(e.title)return 'おやつの持ち主は仲間にできないよ。'
       if(e.bond<R.friendly)return 'はなしかけて、友好度を'+R.friendly+'まで上げよう。'
       switch(S[e.kind].join){
-        case 'syrup':if(!this.gifts(e).length)return 'あさつゆシロップかごくじょうシロップを贈ろう。';break
+        case 'syrup':if(!this.gifts(e).length)return 'よく他の子を巻き込むから、お詫び用のあさつゆ／ごくじょうシロップを贈ろう。';break
         case 'leapt':if(!(e.leaptHits>=2))return 'この子の「ぴょんっ」を2回受けよう。今 '+(e.leaptHits||0)+' / 2 回。';break
         case 'unfrozen':if(!e.frostResisted)return '隣にいるとき、この子の「かちこち」を防ごう（きらきら・対策装備・しろもちめ等）。';break
         case 'pure':if(!e.pureBlocked)return 'この子に良い状態（しゅわりラムネ投げ・すいすいまほう等）をかけて弾かれよう。';break
@@ -1719,7 +1719,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   add('acorn','charm','どんぐり時計','限定。主人公は倍速になるが、おなかも倍の速さで減る。',Infinity,'clock')
   add('iceblade','weapon','つららのけん','限定。こうげき＋6。通常攻撃でときどき相手をかちこち（凍結）にする。',Infinity,'atk',6)
   add('hearth','armor','いろりの羽織','限定。ぼうぎょ＋6。さむい環境とかちこち（凍結）を完全に防ぐ。',Infinity,'def',6)
-  add('nectar','med','ごくじょうシロップ','たいりょくを60回復。控えにもどうぞ。ながもちめの大好物。',11,'hp',60)
+  add('nectar','med','ごくじょうシロップ','たいりょくを60回復。控えにもどうぞ。ながもちめがお詫び用に探している。',10,'hp',60)
   add('stew','food','ほかほかシチュー','おなかを55回復し、食べた子が30行動ぽかぽかに。さむさ対策に。',13,'belly',55)
   add('ginger','med','しょうが湯','たいりょくを36回復し、かちこち・どくを治してぽかぽかに。控えにも。',14,'ginger',36)
   add('muffler','charm','もこもこマフラー','主人公へのさむい環境とかちこち（凍結）を防ぐ。',12,'muffler')
@@ -2016,10 +2016,8 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       else{this.p=dest;this.face=toward(dest,tp);if(this.ground.has(dest))this.lastGround=dest;this.movedThisTurn=true}
       this.sayAt(dest,this.name(u)+'が弧を描いて飛びついた！')
       this.effect(dest,'ぴょんっ！','#ffdf85')
-      const raw=Math.max(12,Math.ceil(this.stat(u,'atk')*1.4)-this.reduction(target)+this.int(2))
-      const cap=R.heavyHit+6
-      const hit=u.enemy&&raw>cap?cap+Math.ceil((raw-cap)/2):raw
-      this.damage(target,hit,u)
+      const raw=Math.max(32,Math.ceil(this.stat(u,'atk')*1.85)-this.reduction(target)+this.int(4))
+      this.damage(target,raw,u)
       if(u.enemy&&!target.enemy)u.leaptHits=(u.leaptHits||0)+1
       if(u.hp&&!this.end&&(u.enemy?this.foes.includes(u):this.active===u))this.land(u,dest,toward(from,dest),true)
     },
@@ -2101,8 +2099,14 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         this.say(amt+' もちコインを拾った。')
         this.effect(p,'+'+amt+'G','#ffe46b')
       }
-      if(this.has(u,'eat')&&this.items.get(p)?.type==='food'&&!this.items.get(p)?.unpaid)this.eatFloor(u)
-      else if(!u.enemy&&this.items.has(p))this.pickup()
+      const floorItem=this.items.get(p)
+      if(this.has(u,'eat')&&floorItem?.type==='food'&&!floorItem?.unpaid)this.eatFloor(u)
+      else if(!u.enemy&&floorItem){
+        if(floorItem.unpaid){
+          floorItem.known=true
+          this.say(this.label(floorItem)+'の上に乗った。「あしもと」から拾えるよ。')
+        }else this.pickup()
+      }
       const trap=this.traps.get(p)
       if(trap&&!float&&!forced&&(!u.enemy||trap.owner)&&trap.owner!==u.id&&
           !(trap.seen&&this.has(u,'hover'))){
@@ -2220,7 +2224,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       }
       for(let i=0;i<3;i++)this.items.set(free.pop(),this.loot())
       if(this.coinValue){
-        const coins=2+this.int(3)
+        const coins=this.random()<.65?1:2
         for(let i=0;i<coins&&free.length;i++)this.piles.set(free.pop(),this.coinValue())
       }
       for(const start of this.springs){
@@ -2461,11 +2465,13 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
       return 1
     },
     putMany(i,group){
+      const ground=this.items.get(this.p)
       if(!group.length||new Set(group).size!==group.length||group.some(it=>
-        !this.bag.includes(it)||it.on||it.type==='jar')||
+        (!this.bag.includes(it)&&it!==ground)||it.on||it.type==='jar'||it===i)||
         group.length+i.inside.length>items[i.id].value)return this.say('空きと中身を確認しよう。')
       for(const it of group){
-        this.bag.splice(this.bag.indexOf(it),1)
+        if(this.bag.includes(it))this.bag.splice(this.bag.indexOf(it),1)
+        else if(it===ground){this.items.delete(this.p);it.known=true}
         i.inside.push(it)
       }
       this.say(items[i.id].name+'に '+group.length+'個しまった。')
@@ -2594,9 +2600,16 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         default:this.ray(def)
       }
       if(i.unpaid)this.chargeUnpaid?.(i)
-      if(i.uses==null)remove(i)
-      else i.uses--
-      this.say(def.name+'を使った。')
+      if(i.uses==null){
+        remove(i)
+        this.say(def.name+'を使った。')
+      }else{
+        i.uses--
+        if(i.type==='book'&&i.uses<=0){
+          remove(i)
+          this.say(def.name+'は読み終えて消えた。')
+        }else this.say(def.name+'を使った。')
+      }
       return 1
     }
   })
@@ -2744,7 +2757,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     sheep:'ふかふかの毛布？　それ、ぼくだよ。',worker:'きょうは定時で、ことこと煮込みです。',
     breeze:'落ち葉を集めたら、くしゃみでぜんぶ飛んじゃった。',flower:'花を一輪、お水に浮かべておくね。',
     snail:'家の中に、もうひとつぼくの家。',toxin:'手をよく洗って、いっしょにごはんにしよう。',fox:'きょうは化けないよ。しっぽがあったかいから。',
-    long:'おふとんから、あし先がちょこっとはみ出ちゃうんだ。',rabbit:'ぴょんぴょん跳ねたいけど、室内ではおとなしくね。',
+    long:'手が長くてよく他の子にぶつけちゃうんだ。お詫びのシロップ、いつも持ち歩きたいな。',rabbit:'ぴょんぴょん跳ねたいけど、室内ではおとなしくね。',
     snowman:'ストーブの近くだけは、ちょっとだけ遠慮しておくよ。',white:'まっ白なシーツに寝ころぶと、どこにいるかわからなくなるよ。',
     stone:'どっしり座っていると、おうちが落ち着くんだ。'
   }
@@ -2764,7 +2777,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     '6階から見つかるおみせでは、じゅうたんに不要な品を置いて売れるよ。',
     'おみせの商品は、お会計の前に外へ出ると大変！　商人もちめはとっても強いよ。',
     '16階からの雪景色は「さむい」よ。住処やおみせの中、ぽかぽか、マフラーで防げるよ。',
-    'ながもちめは2マス先まで届くよ。あさつゆやごくじょうシロップを贈ってみよう。',
+    'ながもちめは2マス先まで届いて他の子も巻き込みがち。お詫び用のシロップを贈ってみよう。',
     'うさぎもちめの赤い3×3予告に2回飛びつかれると、仲間に誘えるようになるよ。',
     'ゆきだるまもちめの隣でかちこちを防いでみよう。きらきらやマフラーが頼もしいよ。',
     'しろもちめには良い状態も効かないよ。ラムネを投げて弾かれてみよう。',
@@ -2942,8 +2955,8 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   const {Game,rules:R,items,enemies,dist}=Mochi
   Object.assign(Game.prototype,{
     coinValue(floor=this.floor){
-      const base=20+floor*12
-      return Math.round((base+this.int(base*.7))/10)*10
+      const base=10+floor*4
+      return Math.max(10,Math.round((base+this.int(base*.6))/10)*10)
     },
     buyPrice(it){
       const def=items[it.id]
@@ -3723,11 +3736,12 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
   }
   // Some sheet columns extend across a nominal cell boundary. Use the
   // transparent gutter between poses, preserving the original foot position.
-  function walkFrame(ctx,kind,step,row,l,t,z){
+  function walkFrame(ctx,kind,step,row,l,t,z,tall=false){
     const img=frames[kind],s=img.naturalWidth/3,sh=img.naturalHeight/4
     if(!s||!sh)return
     if(sh>s*1.1){
-      const dh=z*1.18,dw=dh*s/sh
+      const dw=tall?z*.94:z*1.18*s/sh
+      const dh=dw*sh/s
       ctx.drawImage(img,step*s,row*sh,s,sh,l+(z-dw)/2,t+z-dh,dw,dh)
       return
     }
@@ -3914,12 +3928,13 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     if(s.hide)c.globalAlpha=.53
     if(s.stone)c.filter='saturate(45%) hue-rotate(170deg) brightness(1.06)'
     c.shadowColor=g.def.snow?'#1a3354b0':'#5e3e2988';c.shadowBlur=g.def.snow?5:3;c.shadowOffsetY=2
-    walkFrame(c,u.kind,step,row,-3,-9-lift-(s.float?6:0),86)
+    walkFrame(c,u.kind,step,row,-3,-9-lift-(s.float?6:0),86,true)
     c.restore()
+    const topY=u.kind==='long'?-54:0
     if(s.stone){
       // Translucent ice crystal block framing a frozen mochi.
-      rect(10,12,60,58,'#7ce2ff42',12)
-      c.strokeStyle='#d6f8ffdd';c.lineWidth=3;c.beginPath();c.roundRect(10,12,60,58,12);c.stroke()
+      rect(10,12+topY,60,58-topY,'#7ce2ff42',12)
+      c.strokeStyle='#d6f8ffdd';c.lineWidth=3;c.beginPath();c.roundRect(10,12+topY,60,58-topY,12);c.stroke()
       path('M18 18L30 14L20 30ZM54 52L66 44L62 64Z','#ffffff99')
     }
     if(!player){
@@ -3929,21 +3944,23 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
         oval(67,13,15,15,'#6b231e');oval(67,13,13,13,'#e8a735')
         label('店',67,19,'#fffbe4',16)
       }else if(u.title){
+        c.save();c.translate(0,topY)
         path('M21 1L33 6L40 -3L47 6L59 1L55 19H25Z','#793e24')
         path('M25 5L34 10L40 2L46 10L55 5L52 16H28Z','#ffdf4a')
         oval(40,12,3,3,'#e7472e')
+        c.restore()
       }
-      if(!u.shopkeeper&&u.bond>=R.friendly)label('♥',66,15,'#ff91af',27)
-      else if(u.asleep)label('Zz',63,12,'#cfe7ff',22)
-      else if(u.hostile)label(u.kind==='worker'&&g.bells||g.speed(u)===2?'×2':'!',u.shopkeeper?52:66,15,'#ffac64',23)
+      if(!u.shopkeeper&&u.bond>=R.friendly)label('♥',66,15+topY,'#ff91af',27)
+      else if(u.asleep)label('Zz',63,12+topY,'#cfe7ff',22)
+      else if(u.hostile)label(u.kind==='worker'&&g.bells||g.speed(u)===2?'×2':'!',u.shopkeeper?52:66,15+topY,'#ffac64',23)
     }
     const st=Object.keys(s)[0]
     if(u.charge||u.shell>0||st){
-      oval(10,10,16,16,'#fff7d7')
+      oval(10,10+topY,16,16,'#fff7d7')
       const badgeColor=u.charge?(u.charge.type==='blizzard'?'#1b8bd6':'#df7418'):u.shell>0?'#59697a':Mochi.status[st][4]?'#177453':'#79429c'
       const badgeMark=u.charge?(u.charge.type==='leap'?'⤴':u.charge.type==='blizzard'?'❄':'彡'):u.shell>0?'⛨':marks[st]
-      oval(10,10,14,14,badgeColor)
-      label(badgeMark,10,18,'#fff',21)
+      oval(10,10+topY,14,14,badgeColor)
+      label(badgeMark,10,18+topY,'#fff',21)
     }
   }
   const xDir=d=>Math.sign(Math.abs(d)>1?d-Math.sign(d)*W:d)
@@ -4008,7 +4025,8 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     const left=coord(g.active,g.p,x)+.5-cols/2,top=coord(g.active,g.p,y)+.5-height/160
     camera={left,top,cols}
     background(g,left,top,cols,height,motion)
-    for(const u of [...g.foes,g.active]){
+    const ordered=[...g.foes,g.active].sort((a,b)=>coord(a,g.pos(a),y)-coord(b,g.pos(b),y))
+    for(const u of ordered){
       const p=g.pos(u)
       if(!g.visible.has(p))continue
       const invisible=u.enemy&&u.status.hide
@@ -4719,7 +4737,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     if(e.kind==='snail')p('ねんえきでぶきとぼうぐが傷むよ。仲間に交代しよう。')
     if(e.kind==='worker'&&g.bells)p('鐘が鳴ったので、ざんぎょう中！ '+(e.status.fast?'すいすいで最大4回攻撃。':'隣では2連続攻撃に注意。'))
     if(e.kind==='black')p('同じ部屋を暗くするよ。わかぞうもちめに近づくと融合するよ。')
-    if(e.kind==='long')p('正面1〜2マス先まで通常攻撃が届くよ。シロップ系を贈ると仲間になるよ。')
+    if(e.kind==='long')p('正面1〜2マス先まで通常攻撃が届くよ。よく他の子を巻き込むから、お詫び用のシロップを贈ると仲間になるよ。')
     if(e.kind==='rabbit'&&!e.title)p('この子の「ぴょんっ」を受けた回数　'+(e.leaptHits||0)+' / 2')
     if(e.kind==='snowman')p('その場から動かず、周囲5×5に吹雪を放つよ。隣でかちこちを防ごう。')
     if(e.kind==='white')p('すべての良い状態・悪い状態を弾くよ。バフを弾かれると仲間に誘えるよ。')
@@ -4888,6 +4906,13 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     btn(list(),itemIcon(i.type)+g.label(i),()=>detail(i,feet))
     const options=row()
     btn(options,'拾う',()=>act('pick'),'primary',g.used()>=R.slots&&!g.stack(i))
+    const openJars=i.type==='jar'?[]:g.bag.filter(j=>j.type==='jar'&&!j.curse&&j.inside.length<items[j.id].value)
+    if(openJars.length)btn(options,'ポッケにいれる',()=>{
+      if(openJars.length===1)return act('use',openJars[0],[i])
+      page('いれるポッケを選ぶ',feet)
+      const r=list()
+      for(const j of openJars)btn(r,itemIcon(j.type)+g.label(j),()=>act('use',j,[i]))
+    })
     btn(options,'交換',()=>{
       page('交換するどうぐ',feet)
       p('あしもとの「'+g.label(i)+'」と入れ替えるよ。なげものはまとめて交換。')
@@ -4902,7 +4927,9 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     if(mode!=='みる'){
       const take=mode==='とりだす'
       p('まとめて選んでも1ターン。'+(take?'どうぐの空きは '+(R.slots-g.used())+' 枠。':'残り '+room+' 個しまえるよ。'))
-      const selected=new Set(),available=take?i.inside:g.bag.filter(t=>!t.on&&t.type!=='jar')
+      const ground=g.items.get(g.p)
+      const floorCandidate=!take&&ground&&ground.type!=='jar'&&ground!==i?[ground]:[]
+      const selected=new Set(),available=take?i.inside:[...floorCandidate,...g.bag.filter(t=>!t.on&&t.type!=='jar')]
       const actions=row()
       const confirm=btn(actions,'決定',()=>act(take?'take':'use',i,[...selected]),'primary',true)
       const fits=group=>take?g.used()+g.takeSlots(group)<=R.slots:group.length<=room
@@ -4920,7 +4947,7 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
           b.setAttribute('aria-pressed',on);b.disabled=!on&&!fits([...selected,t])
         })
       }
-      for(const t of available)btn(choices,itemIcon(t.type)+g.label(t),()=>{
+      for(const t of available)btn(choices,itemIcon(t.type)+(t===ground?'あしもと ・ ':'')+g.label(t),()=>{
         if(selected.has(t))selected.delete(t);else selected.add(t)
         sync()
       })
@@ -4976,7 +5003,16 @@ document.querySelectorAll("[data-portrait]").forEach(img=>img.src=Mochi.images[i
     if(!i.on||i.type==='throw'&&g.active===g.hero){
       const actions=row()
       btn(actions,'なげる',()=>act('toss',i),i.type==='throw'?'primary':'',!!i.curse)
-      if(floor)btn(actions,'拾う',()=>act('pick'))
+      if(floor){
+        btn(actions,'拾う',()=>act('pick'))
+        const openJars=i.type==='jar'?[]:g.bag.filter(j=>j.type==='jar'&&!j.curse&&j.inside.length<items[j.id].value)
+        if(openJars.length)btn(actions,'ポッケにいれる',()=>{
+          if(openJars.length===1)return act('use',openJars[0],[i])
+          page('いれるポッケを選ぶ',()=>detail(i,back))
+          const r=list()
+          for(const j of openJars)btn(r,itemIcon(j.type)+g.label(j),()=>act('use',j,[i]))
+        })
+      }
       else if(jar)btn(actions,'とりだす',()=>act('take',jar,[i]),'',!g.stack(i)&&g.used()>=R.slots)
       else if(!i.on){
         const ground=g.items.get(g.p)
