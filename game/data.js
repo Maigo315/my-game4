@@ -22,6 +22,11 @@ globalThis.Mochi = (() => {
     negotiatorBonus:.08, negotiatorMax:5, cookHP:10, cookAtk:2,
     rumbleDamage:40, rumbleDelay:6, dragRate:.28, splitRate:.35, chillRate:.22, chillDelay:7,
     hungryTitleRate:.45, hungryLoss:10, monoHeal:30,
+    critBonus:1.5, critSkillRate:.25, critTitleRate:.28, critMax:.6, craftsmanBonus:1.25,
+    zombieHealRate:.08, zombieHealMin:4, chompRate:.28,
+    spinRange:6, spinCastRate:.30, spinDelay:6,
+    scaleRate:.25, scaleMin:4, shedRate:.45, shedCost:8,
+    grandHouseEnemies:18, grandHouseTraps:14, couponRareRate:.08,
     heroAttackLevels:lv=>lv-1-Math.floor(Math.max(0,lv-6)/2),
     xp:lv=>5+4*lv+3*Math.max(0,lv-4)
   }
@@ -43,7 +48,9 @@ globalThis.Mochi = (() => {
     pixel:[72,25,11,66,35,6,1.2,1.0],jelly:[84,21,8,68,35,7,1.0,0.8],
     mono:[88,27,13,74,40,7,1.3,1.1],
     matryoshka:[70,18,10,70,30,5,1,1],brave:[80,22,12,70,30,6,1,1],
-    cook:[72,19,10,70,30,5,1,1],pirate:[76,23,11,70,30,5,1,1],centaur:[78,21,11,70,30,6,1,1]
+    cook:[72,19,10,70,30,5,1,1],pirate:[76,23,11,70,30,5,1,1],centaur:[78,21,11,70,30,6,1,1],
+    axe:[86,28,10,68,35,7,1.3,0.9],zombie:[96,24,9,70,35,8,1.0,0.8],
+    devil:[68,25,10,72,35,5,1.1,1.0],lizard:[74,24,15,70,35,6,1.0,1.3]
   }
   const species = {}
   function kind(id,name,family,ai,join,skills,lines){
@@ -92,6 +99,10 @@ globalThis.Mochi = (() => {
   kind('pirate','かいぞく','なりきり','staff','',['doubleHit'],['お宝もいいが、二連撃の技も極上だぜ！','豪快にいこうぜ、相棒！'])
   kind('centaur','ケンタウロス','どうぶつ','staff','',['rush'],['一直線に駆け抜ける、とっしんの極意を教えよう！','風を切って進むのは気持ちいいぞ！'])
   for(const k of ['matryoshka','brave','cook','pirate','centaur'])species[k].traveler=true
+  kind('axe','おの','なりきり','hunt','critWeapon',['crit','craftsman'],['よいしょっと！　一振り入魂、いくよ！','切れ味ばつぐんのぶき、見せてくれるの？'])
+  kind('zombie','ゾンビ','まもの','hunt','cleanHits6',['zombieBody','chomp'],['うぅ……もっちぃ……まだまだ、へいき……。','まっすぐぶつかってくれるんだね……うれしいよ。'])
+  kind('devil','あくま','まもの','hunt','spinBlocked2',['spinSpell'],['ひひっ、目がまわる魔法、よけられるかな？','二度も効かないなんて、おもしろい子だね！'])
+  kind('lizard','とかげ','どうぶつ','hunt','shed',['roughScale','shed'],['ざらっ。うろこ、けっこう硬いんだぞ。','ひと皮むけてすっきり！　いっしょに行こうか。'])
   const skills = {
     drift:['ふゆう',2,'水や谷を渡れる。移動時はきげんを追加消費。地面の罠は踏むよ。'],
     swift:['かぜとともに',0,'いつも2回行動。のろのろの間は普通の速さ。交代で残りの一手は消えるよ。'],
@@ -137,7 +148,14 @@ globalThis.Mochi = (() => {
     brace:['ふんばり',0,'わざのチャージ中に受けるダメージを1/4（端数切上げ・最低1）に軽減する。'],
     dragDown:['みちづれ',0,'通常攻撃でときどき相手をのろのろにする。'],
     split:['ぶんれつ',0,'通常攻撃を受けるとときどき分裂。味方の分裂体は能力なし・HP半分・最大2体で自動攻撃、位置入替できる。'],
-    blackWhite:['しろくろはっきり',4,'すべての悪い状態を防ぎ、防ぐたびにたいりょくを30回復（良い状態は有効）。味方時はきげんを消費。']
+    blackWhite:['しろくろはっきり',4,'すべての悪い状態を防ぎ、防ぐたびにたいりょくを30回復（良い状態は有効）。味方時はきげんを消費。'],
+    crit:['かいしんこうげき',0,'通常攻撃がときどきかいしん攻撃（1.5倍ダメージ）になる。'],
+    craftsman:['しょくにん',0,'しぜん系もちめへの与ダメージが1.25倍になる。'],
+    zombieBody:['ぞんびのからだ',0,'通常攻撃や技を受けても、倒れなければたいりょくが少し回復する。'],
+    chomp:['がぶがぶ',0,'通常攻撃でときどき相手をふにゃふにゃ（ぼうぎょ−3）にする。'],
+    spinSpell:['ぐるぐるまほう',14,'直線上の相手をぐるぐる（混乱）にする魔法弾。壁や家具で消え、鏡やつやつやボディで反射するよ。',true],
+    roughScale:['ざらざらうろこ',0,'隣から通常攻撃を受けると、相手にも少しダメージを跳ね返す。'],
+    shed:['だっぴ',rules.shedCost,'悪い状態のとき、行動時に一定確率ですべての悪い状態を一気に解除する（仲間時はきげん消費）。']
   }
   // Enemy tuples: HP, attack, defense, XP. Overrides live in each floor.
   const enemies = {
@@ -148,7 +166,8 @@ globalThis.Mochi = (() => {
     black:[31,13,6,16],sheep:[32,13,6,16],worker:[46,18,9,28],
     long:[38,24,4,35],rabbit:[24,23,4,34],snowman:[40,19,6,37],
     white:[34,22,6,34],stone:[36,19,13,36],merchant:[420,165,26,120],
-    ghost:[30,25,5,42],buried:[46,23,12,44],pixel:[54,29,9,48],jelly:[62,24,6,44],mono:[78,33,12,72]
+    ghost:[30,25,5,42],buried:[46,23,12,44],pixel:[54,29,9,48],jelly:[62,24,6,44],mono:[78,33,12,72],
+    axe:[64,30,8,58],zombie:[78,27,7,57],devil:[58,27,9,58],lizard:[62,27,14,60]
   }
   const brook=['box','chick','fairy','youth','slime'],night=['fairy','youth','slime','black','sheep']
   const floors = [
@@ -201,12 +220,23 @@ globalThis.Mochi = (() => {
     ['ひび割れの石室','部屋の中央のうまりもちめは、ぐらぐらで部屋全体に大ダメージ！'],
     ['色あせた中庭','スライムもちめは攻撃すると分裂！ 分裂後に炭酸系を贈ると仲間に。'],
     ['白黒の遺跡','くろもちめとしろもちめが出会うと、強力なモノクロもちめに融合するよ。'],
-    ['静寂の鐘楼','いよいよ最深25階！ 旅の成果を出し切って階段を目指そう。']
+    ['静寂の鐘楼','階段の先は廃墟の後半！ かいしんぶきや新ほん類をそろえて進もう。']
   ].forEach(([name,tip],i)=>floors.push({name,tip,pool:ruin,count:4+Math.floor(i/2),
     ruin:true,island:true,house:rules.houseRate,
     stats:i<2?{black:[46,26,8,43],white:[48,27,8,43]}:{
       ghost:[34,27,6,45],buried:[52,25,13,47],pixel:[60,31,10,52],jelly:[68,26,7,47],
       black:[50,28,9,46],white:[52,29,9,46]}}))
+  const deepRuin=['bird','axe','zombie','devil','lizard']
+  ;[
+    ['黒曜の石廊','ここから廃墟後半！ 強化されたとりもちめや、かいしん攻撃のおのもちめに注意。'],
+    ['うろこの回廊','とかげもちめは反撃うろこ持ち。悪い状態にするとだっぴで脱ぎ捨てるよ。'],
+    ['まものの礼拝堂','あくまもちめのぐるぐるまほうは直線飛び。おまもりリボンや鏡が頼もしいよ。'],
+    ['崩れた大広間','次の30階は中部屋2部屋の大決戦！ ほしぞらの絵本やおそうじの絵本を準備しよう。'],
+    ['最奥の鐘楼','階段の中部屋は確定の大規模もちめハウス！ 全滅不要、どうぐを活かして階段へ！']
+  ].forEach(([name,tip],i)=>floors.push({name,tip,pool:deepRuin,count:i===4?3:4+Math.floor(i/2),
+    ruin:true,deepRuin:true,twinHall:i===4,island:i<4,house:i===4?1:rules.houseRate,
+    stats:i<2?{bird:[56,28,8,56]}:{
+      bird:[62,31,9,62],axe:[72,33,9,64],zombie:[86,30,8,63],devil:[64,30,10,64],lizard:[68,29,15,66]}}))
   const terrain = {'H':'住処の家具','#':'壁','X':'外壁','.':'床','~':'水','o':'谷','^':'とげマス','=':'つるつる床','*':'こだま鏡','>':'階段'}
   const W=37,H=23, dirs=[-W,-W+1,1,W+1,W,W-1,-1,-W-1], axes=[1,W,-1,-W]
   const x=p=>p%W, y=p=>Math.floor(p/W), dist=(p,q)=>Math.max(Math.abs(x(p)-x(q)),Math.abs(y(p)-y(q)))

@@ -35,7 +35,20 @@
       return it
     },
     loot(){
-      return this.foundItem(this.pick(Object.keys(items).filter(k=>items[k].floor<=this.floor)))
+      const pool=Object.keys(items).filter(k=>items[k].floor<=this.floor)
+      let id=this.pick(pool)
+      if(items[id].rare&&this.random()>=R.couponRareRate){
+        id=this.pick(pool.filter(k=>!items[k].rare))
+      }
+      return this.foundItem(id)
+    },
+    hasTrapSight(){
+      return !!this.trapSight||this.wears?.(this.hero,'sightCharm')
+    },
+    revealAllTraps(){
+      let found=0
+      for(const t of this.traps.values())if(!t.seen){t.seen=true;found++}
+      return found
     },
     populate(){
       const free=this.shuffle(this.vacant().filter(p=>this.room[p]>=0&&this.room[p]!==this.house?.room&&this.room[p]!==this.home?.room&&this.room[p]!==this.shop?.room))
@@ -51,14 +64,15 @@
       }
       for(const start of this.springs){
         const land=[...Mochi.search(start,p=>this.island.includes(p))].filter(p=>p!==start)
-        const options=['star','polish','song','twig','cloak','heal','charm','rush','daifuku','lull','shell','fork','wax','nectar','muffler','parka','icicle','warpSeed','swapWand','tunnelWand','healJar','boomJar','fizzCider','ruinSword','ruinShield']
+        const options=['star','polish','song','twig','cloak','heal','charm','rush','daifuku','lull','shell','fork','wax','nectar','muffler','parka','icicle','warpSeed','swapWand','tunnelWand','healJar','boomJar','fizzCider','ruinSword','ruinShield','critAxe','meteorBook','clearTrapsBook','senseTrapsBook','panicBook','mightyTea','ruinLance','ruinPlate']
         for(const q of this.shuffle(land).slice(0,1+this.int(land.length))){
           const gift=this.item(this.pick(options.filter(id=>items[id].floor<=this.floor)))
           if(['weapon','armor'].includes(gift.type))gift.plus=2+this.int(3)
           this.items.set(q,gift)
         }
       }
-      for(const id of this.def.hazards)this.traps.set(free.pop(),{id,seen:false})
+      const seen=this.hasTrapSight()
+      for(const id of this.def.hazards)this.traps.set(free.pop(),{id,seen})
     },
     floorSpace(p){
       return this.landing(p)
@@ -156,6 +170,7 @@
       if(def.effect==='detox'){delete u.status.poison;this.heal(u,def.value)}
       if(def.effect==='ginger'){delete u.status.poison;delete u.status.stone;this.heal(u,def.value);this.apply(u,'warm')}
       if(def.effect==='cider'){this.heal(u,def.value);this.apply(u,'up')}
+      if(def.effect==='fortify'){this.heal(u,def.value);this.apply(u,'guard');this.apply(u,'shield')}
       if(def.effect==='clean')this.clean(u)
       if(def.effect==='hp'||def.effect==='coffee')this.heal(u,def.value)
       if(def.effect==='coffee')this.apply(u,'shield')
@@ -270,7 +285,7 @@
       let dug=false
       for(let n=0;n<limit;n++){
         p+=d
-        if(this.tiles[p]==='X')break
+        if(this.tiles[p]==='X'||this.tiles[p]==='H'||this.travelerAt?.(p))break
         if(this.tiles[p]==='#'){
           if(def.effect==='tunnel'){
             this.digWall(p);dug=true
@@ -283,7 +298,7 @@
           this.sayAt(p,'こだま鏡が光を跳ね返した！')
           reflected=true;d=-d;n=-1;continue
         }
-        this.effect(p,'·','#b8ffff')
+        this.effect(p,def.spell==='spinSpell'?'◎':'·',def.spell==='spinSpell'?'#e29eff':'#b8ffff')
         const t=p===this.p?this.active:this.at(p)
         if(!t)continue
         if(!reflected&&def.type==='wand'&&t.title==='glossy'){
@@ -292,7 +307,9 @@
           reflected=true;d=-d;n=-1;continue
         }
         if(dug){this.refreshGround();this.look()}
-        this.applyWandEffect(def,t,d,caster)
+        if(def.spell==='spinSpell')caster._spinSpell=true
+        try{this.applyWandEffect(def,t,d,caster)}
+        finally{if(def.spell==='spinSpell')caster._spinSpell=false}
         return
       }
       if(dug){
@@ -472,6 +489,7 @@
         }
         if(old)old.on=false
         i.on=old!==i
+        if(i.on&&i.id==='sightCharm')this.revealAllTraps()
         this.say(this.label(i)+(i.on?'を身につけた。':'を外した。'));return 1
       }
       if(i.curse&&def.effect!=='uncurse')return this.say('のろいを解いてから使おう。')
@@ -491,7 +509,7 @@
           this.explode(this.p,u)
           break
         case 'belly':this.feed(def.value);this.mealBonus(i,u);break
-        case 'detox':case 'ginger':case 'cider':case 'hp':case 'clean':case 'buff':case 'coffee':case 'warp':this.medicine(def,who);break
+        case 'detox':case 'ginger':case 'cider':case 'fortify':case 'hp':case 'clean':case 'buff':case 'coffee':case 'warp':this.medicine(def,who);break
         case 'mood':
           if(who===this.front)this.bond(who,40)
           else if(this.team.includes(who)&&who!==this.hero)who.mood=Math.min(who.maxMood,who.mood+def.value)
@@ -512,9 +530,43 @@
           this.effect(this.p,'精算！','#ffe46b')
           break
         }
+        case 'roomHurt':{
+          const r=this.room[this.p]
+          this.roomFx?.push({type:'meteor',room:r,p:this.p})
+          let hitCount=0
+          for(const e of [...this.foes]){
+            if(!this.foes.includes(e))continue
+            if(e.shopkeeper&&!this.robbery)continue
+            const inRange=r>=0?this.room[e.p]===r:dist(e.p,this.p)<=2
+            if(!inRange)continue
+            hitCount++
+            this.damage(e,def.value,u,true,'meteor')
+          }
+          if(!hitCount)this.say('星の光が広がったが、当たる相手がいなかった。')
+          break
+        }
+        case 'clearTraps':{
+          const count=this.traps.size
+          this.traps.clear()
+          this.roomFx?.push({type:'clean',room:this.room[this.p],p:this.p})
+          this.say(count?'この階の罠 '+count+'個 をすべて消去した！':'この階に消せる罠はなかった。')
+          this.effect(this.p,count?'罠全消去！':'ぴかぴか','#9effd2')
+          break
+        }
+        case 'senseTraps':{
+          this.trapSight=true
+          const found=this.revealAllTraps()
+          this.roomFx?.push({type:'sense',room:this.room[this.p],p:this.p})
+          this.say('この階の罠がすべて見えるようになった！（新発見 '+found+'個）')
+          this.effect(this.p,'罠みえ！','#ffe67a')
+          break
+        }
         case 'room':case 'area':
-          for(const e of this.foes)if(dist(e.p,this.p)<=2||
-            def.effect==='room'&&this.room[this.p]>=0&&this.room[e.p]===this.room[this.p])this.apply(e,def.value)
+          if(def.effect==='room'&&def.value==='confuse')this.roomFx?.push({type:'panic',room:this.room[this.p],p:this.p})
+          for(const e of [...this.foes]){
+            if(!this.foes.includes(e)||(e.shopkeeper&&!this.robbery))continue
+            if(dist(e.p,this.p)<=2||def.effect==='room'&&this.room[this.p]>=0&&this.room[e.p]===this.room[this.p])this.apply(e,def.value)
+          }
           break
         default:this.ray(def)
       }

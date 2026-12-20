@@ -72,9 +72,10 @@
     cancelAnimationFrame(frame)
     const impacts=g.fx.filter(f=>f.cause!=='poison'&&f.cause!=='cold')
     const hit=new Set(impacts.filter(f=>f.text.startsWith('−')).map(f=>f.p))
+    const crit=new Set(impacts.filter(f=>f.cause==='crit').map(f=>f.p))
     const leaps=new Map((g.leaps||[]).map(l=>[l.id,l]))
     const walk=prev.get(g.active.id)!==g.p&&cmd!=='change'&&!leaps.size
-    const hitTime=g.blasts?.length?280:leaps.size?275:g.projectile?240:g.strikes.length?205:cmd==='attack'?175:0
+    const hitTime=g.roomFx?.length?300:g.blasts?.length?280:leaps.size?275:crit.size?255:g.projectile?240:g.strikes.length?205:cmd==='attack'?175:0
     const asleep=cmd==='wait'&&g.forcedWait
     const duration=hitTime||(cmd==='enemy'?(crowd?55:84):walk?155:asleep?330:110)
     const wait=impacts.length?Math.max(265,duration+60):cmd==='talk'?360:duration
@@ -85,7 +86,7 @@
     if(cmd==='attack'&&!strikes.size)strikes.set(g.active.id,g.face)
     for(const a of [...g.foes,g.active])if(prev.has(a.id)&&prev.get(a.id)!==g.pos(a))
       steps.set(a.id,steps.get(a.id)===0?2:0)
-    const motion={prev,steps,hit,strikes,leaps,delays,changing:cmd==='change',progress:0}
+    const motion={prev,steps,hit,crit,strikes,leaps,delays,changing:cmd==='change',progress:0}
     draw(g,motion)
     let last=started,n=0
     const followWalk=(walk||!!g.projectile)&&wait===duration&&!g.cues.length

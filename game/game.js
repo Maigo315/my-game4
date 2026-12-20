@@ -3,7 +3,7 @@
   const {rules:R,species:S,growth,skills,enemies,floors,dirs,dist,toward,search,generate} = Mochi
   class Game {
     constructor(seed=Date.now()){
-      this.strikes=[];this.leaps=[];this.blasts=[]
+      this.strikes=[];this.leaps=[];this.blasts=[];this.roomFx=[]
       this.seed=this.state=Number(seed)>>>0
       this.serial=this.total=this.wins=this.coins=0
       this.log=[];this.fx=[];this.cues=[];this.bag=[];this.rest=[];this.kin={};this.end=''
@@ -58,16 +58,17 @@
     get def(){return floors[this.floor-1]}
     enter(n){
       this.floor=n;this.turn=this.bells=0;this.foes=[];this.clones=[];this.items=new Map();this.traps=new Map();this.piles=new Map()
-      this.shop=null;this.travel=null;this.robbery=false;this.shopDebt=0;this.movedThisTurn=false;this.pendingShopExit=null;this.leaps=[];this.blasts=[]
-      this.hostileTalks=0;this.terrainVersion=(this.terrainVersion||0)+1
+      this.shop=null;this.travel=null;this.robbery=false;this.shopDebt=0;this.movedThisTurn=false;this.pendingShopExit=null;this.leaps=[];this.blasts=[];this.roomFx=[]
+      this.hostileTalks=0;this.trapSight=false;this.terrainVersion=(this.terrainVersion||0)+1
       // Roll once per floor. A layout retry must not reroll an event.
+      const twin=!!this.def.twinHall
       this.draws={
         house:!!this.def.house&&this.random()<this.def.house,
-        home:n>=6&&this.random()<R.homeRate,
-        shop:n>=6&&this.random()<R.shopRate,
-        travel:n>=11&&this.random()<R.travelRate,
-        island:!!this.def.island&&this.random()<R.islandRate,
-        snack:n>=4&&n<floors.length&&this.random()<R.snackRate
+        home:!twin&&n>=6&&this.random()<R.homeRate,
+        shop:!twin&&n>=6&&this.random()<R.shopRate,
+        travel:!twin&&n>=11&&this.random()<R.travelRate,
+        island:!twin&&!!this.def.island&&this.random()<R.islandRate,
+        snack:!twin&&n>=4&&n<floors.length&&this.random()<R.snackRate
       }
       this.parcels=new Map()
       let map
@@ -108,8 +109,8 @@
             continue
           }
         }
-        const options=this.vacant().filter(p=>this.room[p]!==this.house?.room&&this.room[p]!==this.home?.room&&this.room[p]!==this.shop?.room&&this.room[p]!==this.travel?.room&&dist(p,this.p)>=(first?3:4))
-        const preferred=options.filter(p=>kind==='box'?this.room[p]<0:
+        const options=this.vacant().filter(p=>this.room[p]!==this.house?.room&&this.room[p]!==this.home?.room&&this.room[p]!==this.shop?.room&&this.room[p]!==this.travel?.room&&dist(p,this.p)>=(twin?6:first?3:4))
+        const preferred=options.filter(p=>twin?this.room[p]===0:kind==='box'?this.room[p]<0:
           first?this.room[p]===0&&dist(p,this.p)===3:kind==='chick'?this.room[p]===5:this.room[p]>0)
         const shore=kind==='flower'?options.filter(p=>dirs.some(d=>this.tiles[p+d]==='~')):[]
         const e=this.spawn(kind,this.pick(shore.length?shore:preferred.length?preferred:options))
@@ -123,7 +124,7 @@
       this.look()
     }
     buriedSpot(allowVisible=true){
-      const elig=[1,2,3,4,5].filter(i=>i!==this.house?.room&&i!==this.home?.room&&i!==this.shop?.room&&i!==this.travel?.room&&!(this.island.length&&i===4))
+      const elig=[1,2,3,4,5].filter(i=>this.rooms[i]&&i!==this.house?.room&&i!==this.home?.room&&i!==this.shop?.room&&i!==this.travel?.room&&!(this.island.length&&i===4))
       const candidates=this.shuffle(elig).map(i=>{
         const r=this.rooms[i]
         const cells=r.cells.filter(p=>this.ground.has(p)&&this.tiles[p]==='.'&&!this.landmark(p)&&!this.at(p)&&!this.cloneAt?.(p)&&!this.items.has(p)&&!this.traps.has(p)&&!this.piles.has(p)&&p!==this.p&&!this.travelerAt?.(p)&&(allowVisible||!this.visible.has(p)&&dist(p,this.p)>6))
@@ -163,18 +164,23 @@
         }
         cells=cells.filter(p=>!lane.has(p))
       }
-      const treasure=this.def.snow?['nectar','song','polish','rush','warpSeed']:['tea','song','polish','rush','star']
+      const grand=!!this.def.twinHall
+      const treasure=grand?['meteorBook','clearTrapsBook','healJar','nectar','rush','panicBook','mightyTea']:
+        this.def.snow?['nectar','song','polish','rush','warpSeed']:['tea','song','polish','rush','star']
       const extra=Math.min(3,Math.floor((this.rooms[h.room].cells.length-42)/14))
       const available=cells.length-treasure.length
-      h.count=Math.min((this.def.house===1?R.towerEnemies:R.houseEnemies)+extra,Math.ceil(available*.56))
-      const traps=Math.min(8+extra,available-h.count)
+      h.grand=grand
+      h.count=grand?Math.min(R.grandHouseEnemies,Math.ceil(available*.45)):
+        Math.min((this.def.house===1?R.towerEnemies:R.houseEnemies)+extra,Math.ceil(available*.56))
+      const traps=grand?Math.min(R.grandHouseTraps,available-h.count):Math.min(8+extra,available-h.count)
       const pack=this.shuffle([...this.def.pool])
       for(let i=0;i<h.count;i++){
-        const e=this.spawn(pack[i]||this.pick(this.def.pool),cells.pop())
+        const e=this.spawn(pack[i%pack.length],cells.pop())
         e.resident=e.asleep=true
       }
       if(this.item)for(const id of treasure)this.items.set(cells.pop(),this.item(id))
-      for(const id of R.houseTraps.slice(0,traps))this.traps.set(cells.pop(),{id,seen:false})
+      const seen=!!this.hasTrapSight?.()
+      for(let i=0;i<traps;i++)this.traps.set(cells.pop(),{id:R.houseTraps[i%R.houseTraps.length],seen})
     }
     sealed(e){return e.resident&&!this.house?.opened}
     wake(e){
@@ -186,8 +192,8 @@
       const r=this.room[this.p],h=this.house
       if(h&&!h.opened&&r===h.room){
         h.opened=true
-        this.say('もちめハウスだ！ みんながいっせいに目を覚ました！')
-        this.cue('house','もちめハウスだ！','今がチャンス！ 逃げても、階段を降りてもいいよ。','stairs',1280)
+        this.say(h.grand?'中部屋もちめハウスだ！ 強敵たちが一斉に目を覚ました！':'もちめハウスだ！ みんながいっせいに目を覚ました！')
+        this.cue('house',h.grand?'中部屋もちめハウスだ！':'もちめハウスだ！',h.grand?'どうぐと仲間を活かして、階段へ駆け抜けよう！':'今がチャンス！ 逃げても、階段を降りてもいいよ。','stairs',1280)
         for(const e of this.foes)if(e.resident||this.room[e.p]===r){
           e.hostile=true;e.asleep=false;e.alertTurn=this.turn+Number(!duringWorld)
           delete e.flee
@@ -332,29 +338,48 @@
       }
       return true
     }
+    critChance(a){
+      let p=0
+      if(this.has(a,'crit'))p+=R.critSkillRate
+      if(a.title==='eager')p+=R.critTitleRate
+      if(a===this.hero){
+        const w=this.bag.find(i=>i.on&&i.type==='weapon')
+        if(w&&Mochi.items[w.id]?.crit)p+=Mochi.items[w.id].crit
+      }
+      return Math.min(R.critMax,p)
+    }
     strike(a,b,dir){
       if(!this.canStrikeWall(a,b)){
         this.sayAt(this.pos(b),'壁の中の'+this.name(b)+'には攻撃が届かない！')
         this.effect(this.pos(b),'壁！','#b8cde0')
         return
       }
-      this.strikes.push({id:a.id,dir:dir??toward(this.pos(a),this.pos(b))})
+      const cc=this.critChance(a),isCrit=cc>0&&this.random()<cc
+      this.strikes.push({id:a.id,dir:dir??toward(this.pos(a),this.pos(b)),crit:isCrit})
       if(!a.enemy&&b.enemy&&b.kind==='stone')b.hitCount=(b.hitCount||0)+1
+      if(!a.enemy&&b.enemy&&b.kind==='zombie'&&!b.debuffedEver)b.cleanHits=(b.cleanHits||0)+1
       const raw=Math.max(1,this.stat(a,'atk')-this.reduction(b)+this.int(2))
       // Soften large incoming swings before species-specific modifiers unless pierced (merchant).
       const hit=a.enemy&&!a.pierceHeavy&&raw>R.heavyHit?R.heavyHit+Math.ceil((raw-R.heavyHit)/2):raw
       const hpBefore=b.hp
-      this.damage(b,hit,a)
+      this.damage(b,hit,a,false,isCrit?'crit':undefined)
       const dealt=Math.max(0,hpBefore-b.hp)
       if(dealt>0&&this.wears?.(a,'moonblade')&&a.hp>0&&!this.end){
         const drain=Math.max(2,Math.floor(dealt*.2))
         this.heal(a,drain)
         this.effect(this.pos(a),'＋'+drain,'#9effb8')
       }
+      if(dealt>0&&dist(this.pos(a),this.pos(b))===1&&(this.has(b,'roughScale')||this.wears?.(b,'thornMail'))&&a.hp>0&&!this.end){
+        const refl=Math.max(R.scaleMin,Math.ceil(dealt*R.scaleRate))
+        this.sayAt(this.pos(a),this.name(b)+(this.has(b,'roughScale')?'のざらざらうろこ':'のいばらの羽織')+'で '+refl+' ダメージ跳ね返った！')
+        this.effect(this.pos(a),'ざらっ！','#f5b878')
+        this.damage(a,refl,null,true,'thorns')
+      }
       if(b.hp&&!this.end&&this.has(a,'venom')&&this.random()<R.venomRate)
         this.apply(b,'poison',undefined,true,a)
       if(b.hp&&!this.end&&this.has(a,'ooze')&&this.random()<R.stickyHit)this.apply(b,'sticky',2)
       if(b.hp&&!this.end&&this.has(a,'dragDown')&&this.random()<R.dragRate)this.apply(b,'slow',undefined,true,a)
+      if(b.hp&&!this.end&&this.has(a,'chomp')&&this.random()<R.chompRate)this.apply(b,'soft',undefined,true,a)
       if(b.hp&&!this.end&&a.title==='chilly'&&this.random()<R.chillyRate)this.apply(b,'stone',4,true,a)
       if(b.hp&&!this.end&&a.title==='hungry'&&!b.enemy&&!b.allyClone&&this.random()<R.hungryTitleRate){
         this.belly=Math.max(0,this.belly-R.hungryLoss)
@@ -374,8 +399,10 @@
         if(this.has(a,'shade')&&(room<0||a.status.dark||this.shadow(room)))num=Math.ceil(num*R.shadeBonus)
         if(!a.enemy&&this.has(a,'negotiator')&&this.hostileTalks>0)
           num=Math.ceil(num*(1+R.negotiatorBonus*this.hostileTalks))+this.hostileTalks
+        if(this.has(a,'craftsman')&&S[b.kind]?.family==='しぜん系')num=Math.ceil(num*R.craftsmanBonus)
         if(this.has(b,'hall')&&this.room[this.pos(b)]<0)num=Math.max(1,Math.floor(num*0.8))
       }
+      if(cause==='crit')num=Math.ceil(num*R.critBonus)
       if(b.status.stone&&cause!=='cold')num=Math.ceil(num*R.freezeBonus)
       if(b.shell>0&&cause!=='cold')num=Math.max(1,Math.ceil(num/10))
       if(this.has(b,'brace')&&b.charge&&cause!=='cold')num=Math.max(1,Math.ceil(num/4))
@@ -392,9 +419,11 @@
         this.wake(b)
       }
       if(cause!=='cold')delete b.status.stone
-      this.effect(p,'−'+num,cause==='cold'?'#8ee8ff':cause==='poison'?'#efb7ff':b.enemy?'#ffec88':'#ff9b89',cause)
+      if(cause==='crit')this.effect(p,'かいしん！',a?.enemy?'#ff5c42':'#ffe64d','crit')
+      this.effect(p,'−'+num,cause==='cold'?'#8ee8ff':cause==='poison'?'#efb7ff':cause==='crit'?(a?.enemy?'#ff5c42':'#fff36e'):b.enemy?'#ffec88':'#ff9b89',cause)
       const source=cause==='cold'?'さむさで ':a?.enemy&&!b.enemy?this.name(a)+'から ':''
-      this.sayAt(p,(hiddenHit?'見えない相手にヒット！ ':'')+source+this.name(b)+'に '+num+' ダメージ。')
+      const critTag=cause==='crit'?'かいしんのいちげき！ ':''
+      this.sayAt(p,critTag+(hiddenHit?'見えない相手にヒット！ ':'')+source+this.name(b)+'に '+num+' ダメージ。')
       if(!b.hp){
         if(b.enemy)this.defeat(b,a)
         else if(b===this.hero){
@@ -404,6 +433,15 @@
         }
         else this.recall(b)
       }else{
+        if(this.has(b,'zombieBody')&&a&&!this.end){
+          const rec=Math.max(R.zombieHealMin,Math.ceil(b.max*R.zombieHealRate))
+          const prevHp=b.hp
+          this.heal(b,rec)
+          if(b.hp>prevHp){
+            this.effect(p,'＋'+(b.hp-prevHp),'#9cf59c')
+            this.sayAt(p,this.name(b)+'のぞんびのからだ！ たいりょくが '+(b.hp-prevHp)+' 回復した。')
+          }
+        }
         if(b.title&&(!a||!a.enemy))this.ownerReaction(b)
         if(a)this.react?.(b,a)
       }
@@ -425,7 +463,9 @@
     }
     think(e,observe){
       const p=e.p,d=dist(p,this.p),s=e.status
-      if(e.ai==='staff'||e.asleep||e.alertTurn===this.turn||e.fusedTurn===this.turn||e.shell>0||this.blocked?.(e))return
+      if(e.ai==='staff'||e.asleep||e.alertTurn===this.turn||e.fusedTurn===this.turn||e.shell>0)return
+      this.tryShed?.(e)
+      if(this.blocked?.(e))return
       if(e.ai==='turret'||e.ai==='buried'){
         if(e.ai==='buried'){
           if(this.room[p]>=0&&this.room[p]===this.room[this.p])e.hostile=true
@@ -504,7 +544,7 @@
       }
       if(!this.belly)this.damage(u,1)
       else if(!u.status.poison&&this.turn%R.heal===0){
-        const dew=u===this.hero&&this.bag.some(i=>i.on&&i.id==='charm')
+        const dew=u===this.hero&&this.bag.some(i=>i.on&&(i.id==='charm'||i.id==='sightCharm'))
         this.heal(u,(u.status.warm?3:1)+Number(dew))
       }
       if(cold&&!this.movedThisTurn&&u.hp>0&&!this.end)this.damage(u,1,null,true,'cold')
@@ -553,10 +593,12 @@
     }
     act(cmd,arg,aux,observe){
       if(this.end)return false
-      this.fx=[];this.projectile=null;this.cues=[];this.strikes=[];this.leaps=[];this.blasts=[];this.pendingShopExit=null
+      this.fx=[];this.projectile=null;this.cues=[];this.strikes=[];this.leaps=[];this.blasts=[];this.roomFx=[];this.pendingShopExit=null
       if(cmd==='face'){if(dirs.includes(arg))this.face=arg;return false}
       this.quote=null
-      const u=this.active, s={...u.status},start=this.p,speed=this.speed(u)
+      const u=this.active
+      if(u.status.sleep||u.status.stone||u.status.shock)this.tryShed?.(u)
+      const s={...u.status},start=this.p,speed=this.speed(u)
       if((cmd==='move'||cmd==='payMove')&&dirs.includes(arg))this.face=arg
       if(this.blocked?.(u,true))cmd='wait'
       if(u.charge&&cmd!=='change')cmd='release'
@@ -614,6 +656,7 @@
       observe?.(cmd)
       if(this.end)return true
       this.spend?.(u,cost,cmd)
+      if(u===this.active&&!this.end)this.tryShed?.(u)
       let beats=speed===.5?2:1
       if(u===this.active)this.tick?.(u,s)
       // Both ends of a half turn must belong to the same fast actor.

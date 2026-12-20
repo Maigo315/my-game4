@@ -112,7 +112,7 @@
     const second=wide&&row===2?-15:kind==='shrimp'&&row===3?-5:0
     const cuts=[0,s+first,2*s+second,3*s]
     const start=cuts[step],width=cuts[step+1]-start
-    ctx.drawImage(img,start,row*s,width,s,l+(start-step*s)*z/s,t,width*z/s,z)
+    ctx.drawImage(img,start,row*sh,width,sh,l+(start-step*s)*z/s,t,width*z/s,z)
   }
   function cabin(g,f){
     const bed=f.type==='bed'||f.type==='quilt',phase=(g.turn+f.p)%4
@@ -451,7 +451,8 @@
       const thrust=strike?Math.sin(Math.PI*progress)*20:0
       const d=strike||(u===g.active?g.face:u.face)
       c.save();c.translate((coord(u,p,x)-left)*80+xDir(d)*thrust,(coord(u,p,y)-top)*80+Math.sign(d-xDir(d))*thrust)
-      if(motion?.hit.has(p))c.translate(Math.sin(progress*19)*wave*4,0)
+      const isCritHit=motion?.crit?.has(p)
+      if(motion?.hit.has(p))c.translate(Math.sin(progress*19)*wave*(isCritHit?8:4),0)
       if(u===g.active&&motion?.changing){
         oval(40,42,42,42,'#fff2a68c')
         c.translate(40,70);c.scale(.78+progress*.22,.78+progress*.22);c.translate(-40,-70)
@@ -460,7 +461,18 @@
         const lift=leap?Math.sin(Math.PI*progress)*76:walking?wave*4:0
         actor(g,u,walking&&step>=.12&&step<.84?motion.steps.get(u.id):1,lift)
       }
-      if(motion?.hit.has(p)&&wave>.45){
+      if(isCritHit&&progress<1){
+        const danger=u===g.active
+        const ringR=14+progress*56
+        c.save()
+        c.globalAlpha=Math.max(0,1-progress*.85)
+        c.strokeStyle=danger?'#ff4a2e':'#ffe64d';c.lineWidth=7*(1-progress*.5)
+        c.beginPath();c.arc(40,40,ringR,0,Math.PI*2);c.stroke()
+        c.strokeStyle='#ffffff';c.lineWidth=3.5
+        c.beginPath();c.moveTo(6,12);c.lineTo(74,68);c.moveTo(74,12);c.lineTo(6,68);c.stroke()
+        path('M40 -4L47 26L78 24L53 42L64 74L40 53L16 74L27 42L2 24L33 26Z',danger?'#ff5c38':'#fff36e')
+        c.restore()
+      }else if(motion?.hit.has(p)&&wave>.45){
         c.globalAlpha=wave
         path('M51 5L54 18L69 12L61 26L75 33L59 34L64 47L51 39L43 51L42 35L28 35L39 23L34 15L46 17Z',invisible?'#c9f2ff':'#ffdf77')
       }
@@ -475,6 +487,32 @@
         const burst=c.createRadialGradient(cx,cy,10,cx,cy,rad)
         burst.addColorStop(0,'#fff9d6');burst.addColorStop(.5,'#ff9e38cc');burst.addColorStop(1,'#e6401400')
         c.fillStyle=burst;c.beginPath();c.arc(cx,cy,rad,0,Math.PI*2);c.fill()
+        c.restore()
+      }
+    }
+    if(motion&&g.roomFx?.length&&progress<1){
+      for(const rfx of g.roomFx){
+        const cx=(x(rfx.p)-left+.5)*80,cy=(y(rfx.p)-top+.5)*80
+        const maxR=rfx.type==='meteor'?Math.max(width,height)*.72:Math.max(width,height)*.65
+        const rad=40+progress*maxR
+        c.save()
+        if(rfx.type==='meteor'){
+          c.globalAlpha=Math.max(0,(.85-progress*.8))
+          const grad=c.createRadialGradient(cx,cy,20,cx,cy,rad)
+          grad.addColorStop(0,'#fffbe0cc');grad.addColorStop(.55,'#ffd84d88');grad.addColorStop(1,'#ff8c3800')
+          c.fillStyle=grad;c.beginPath();c.arc(cx,cy,rad,0,Math.PI*2);c.fill()
+          for(let i=0;i<10;i++){
+            const ang=i*Math.PI/5+progress*1.2,sr=rad*.78
+            oval(cx+Math.cos(ang)*sr,cy+Math.sin(ang)*sr,9*(1-progress*.5),9*(1-progress*.5),'#fff9b8')
+          }
+        }else{
+          const col=rfx.type==='clean'?'#7effc4':rfx.type==='sense'?'#ffe46b':'#e38cff'
+          c.globalAlpha=Math.max(0,1-progress*.95)
+          c.strokeStyle=col;c.lineWidth=14*(1-progress*.6)
+          c.beginPath();c.arc(cx,cy,rad,0,Math.PI*2);c.stroke()
+          c.strokeStyle='#ffffffbb';c.lineWidth=4
+          c.beginPath();c.arc(cx,cy,rad*.72,0,Math.PI*2);c.stroke()
+        }
         c.restore()
       }
     }
@@ -512,6 +550,7 @@
       ctx.fillStyle=({H:'#53eee7','#':wallCol,X:wallCol,'~':'#45c9f1','o':'#13263a','>':'#ffc347','*':'#ca91ff','^':'#fb7831'})[t]||floorCol
       if(g.isCarpet?.(p))ctx.fillStyle='#e5a446'
       ctx.fillRect(x(p)*10,y(p)*10,10,10)
+      if(g.traps?.get(p)?.seen){ctx.fillStyle='#ff9c42';ctx.fillRect(x(p)*10+2,y(p)*10+2,6,6)}
       if(g.landmark(p)){ctx.fillStyle=g.treat===p?'#ff68ac':'#ff393b';ctx.fillRect(x(p)*10,y(p)*10,10,10)}
       if(t==='>'){ctx.fillStyle='#ffe872';ctx.fillRect(x(p)*10-3,y(p)*10-3,16,16)}
     }

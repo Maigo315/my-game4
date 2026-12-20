@@ -12,6 +12,12 @@
           this.say('ゆきだるまもちめ「あれ、こおらないの？ すごいね！」')
         }
       }
+      const devilBlock=()=>{
+        if(key==='confuse'&&!u.enemy&&source?.enemy&&!source.title&&source.kind==='devil'&&source._spinSpell){
+          source.spinBlocked=Math.min(2,(source.spinBlocked||0)+1)
+          this.say(source.spinBlocked===2?'あくまもちめ「二度も効かないなんて、おもしろい子だね！」':'あくまもちめ「あれ、目がまわらないの？ もう一回試してみようかな！」')
+        }
+      }
       if(this.has(u,'pure')){
         this.sayAt(this.pos(u),this.name(u)+'はまっしろまっさらで '+name+' を弾いた！')
         this.effect(this.pos(u),'まっさら！','#f0f8ff')
@@ -19,7 +25,7 @@
           u.pureBlocked=true
           this.say('しろもちめ「まっしろだから、ぜんぶはじいちゃうよ！」')
         }
-        snowmanBlock()
+        snowmanBlock();devilBlock()
         return false
       }
       if(!good&&this.has(u,'blackWhite')&&(u.enemy||u.mood>=skills.blackWhite[1])){
@@ -31,7 +37,7 @@
         }
         this.sayAt(this.pos(u),this.name(u)+'はしろくろはっきりで '+name+' を防ぎ、たいりょくを'+R.monoHeal+'回復した！')
         this.effect(this.pos(u),'白黒＋'+R.monoHeal,'#e4f0ff')
-        snowmanBlock()
+        snowmanBlock();devilBlock()
         return false
       }
       if(key==='poison'&&(this.has(u,'venom')||this.wears(u,'lotus'))||
@@ -46,7 +52,7 @@
           source.resisted=Math.min(2,(source.resisted||0)+1)
           this.say(source.resisted===2?'どくもちめ「二度もへっちゃら！ 仲良くなれそう！」':'どくもちめ「ぼくのどくが平気？　あと一度、見せて！」')
         }
-        snowmanBlock()
+        snowmanBlock();devilBlock()
         return false
       }
       if(key==='slow'&&u.kind==='breeze')u.slowed=true
@@ -59,6 +65,7 @@
         this.say('ひつじもちめが、そっと毛布をかけてくれた。')
       }
       if(u.title==='lively'&&!good)n=Math.max(1,Math.floor(n*.75))
+      if(!good)u.debuffedEver=true
       u.status[key]=n
       if(u.enemy&&key==='hide'){
         this.sayAt(this.pos(u),this.name(u)+'は すけすけになって姿を消した！')
@@ -75,6 +82,19 @@
       if(u.status.mute&&!u.enemy)this.cured=true
       for(const k in u.status)if(!status[k][4])delete u.status[k]
       this.say(this.name(u)+'はすっきりした！')
+    },
+    tryShed(u){
+      if(!this.has(u,'shed')||!u.hp||this.end)return false
+      const bad=Object.keys(u.status).filter(k=>!status[k][4])
+      if(!bad.length)return false
+      if(!u.enemy&&u.mood<R.shedCost)return false
+      if(this.random()>=R.shedRate)return false
+      for(const k of bad)delete u.status[k]
+      if(u.enemy)u.shedDone=true
+      else this.spend(u,R.shedCost)
+      this.sayAt(this.pos(u),this.name(u)+'はだっぴして悪い状態をすべて脱ぎ捨てた！')
+      this.effect(this.pos(u),'だっぴ！','#a8ff9e')
+      return true
     },
     blocked(u,player=false){
       const s=u.status
@@ -127,7 +147,7 @@
     cast(u,key,target){
       if(key==='plant'&&!this.canPlant(u))return u.enemy?false:this.say('何もない、ふつうの床に残そう。')
       if(key==='trick'&&!u.enemy&&(!target?.enemy||target.boss||!this.foes.includes(target)))return this.say('帰せる敵が目の前にいないよ。')
-      if(!target&&!['rice','wind','haste','plant','bloom','leap','blizzard','shell','mochiThrow','rush','rumble'].includes(key))return this.say('目の前に相手がいないよ。')
+      if(!target&&!['rice','wind','haste','spinSpell','plant','bloom','leap','blizzard','shell','mochiThrow','rush','rumble'].includes(key))return this.say('目の前に相手がいないよ。')
       if(['wind','leap','blizzard','rush','rumble'].includes(key)&&stops.some(k=>u.status[k]))return u.enemy?false:this.say('今は力をためられないよ。')
       if(key==='mochiThrow'&&!u.enemy){
         const pool=this.foes.filter(f=>dist(this.p,f.p)<=3&&this.canStrikeWall(u,f))
@@ -142,7 +162,7 @@
         target=pool[0]
       }
       this.sayAt(this.pos(u),this.name(u)+'の '+skills[key][0]+'！')
-      this.effect(this.pos(u),key==='wind'?'〰':key==='blizzard'?'❄':key==='leap'?'⤴':key==='rush'?'⇒':key==='rumble'?'⚡':'✦')
+      this.effect(this.pos(u),key==='wind'?'〰':key==='blizzard'?'❄':key==='leap'?'⤴':key==='rush'?'⇒':key==='rumble'?'⚡':key==='spinSpell'?'◎':'✦')
       switch(key){
         case 'bloom':
           if(u.enemy){
@@ -182,6 +202,7 @@
           }
           break
         case 'haste':this.ray({type:'wand',effect:'state',value:'fast'},u);break
+        case 'spinSpell':this.ray({type:'wand',effect:'state',value:'confuse',spell:'spinSpell'},u);break
         case 'plant':this.plant(u);break
         case 'ink':this.apply(target,'dark');break
         case 'signal':this.bond(target,65);break

@@ -97,8 +97,8 @@
           this.foes.push(this.makeClerk(p))
         }
       })
-      // Stock 5-8 goods on the carpet.
-      const stockPool=Object.keys(items).filter(k=>items[k].floor<=Math.max(this.floor+2,8)&&items[k].floor!==Infinity)
+      // Stock 5-8 goods on the carpet (exclude rare items like coupon).
+      const stockPool=Object.keys(items).filter(k=>items[k].floor<=Math.max(this.floor+2,8)&&items[k].floor!==Infinity&&!items[k].rare)
       const spots=this.shuffle([...this.shop.carpet])
       const count=Math.min(spots.length,5+this.int(4))
       for(let i=0;i<count;i++){

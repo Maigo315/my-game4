@@ -148,6 +148,7 @@
     if(g.ownerDue)btn($('statuses'),'<b>!</b>次階に持ち主',()=>map(),'hungry')
     if(u.kind==='worker'&&g.bells)btn($('statuses'),'<b>×2</b>ざんぎょう',()=>companion(live.active),'positive')
     if(g.has(u,'negotiator')&&g.hostileTalks>0)btn($('statuses'),'<b>話</b>交渉 '+g.hostileTalks+'/'+R.negotiatorMax,()=>companion(live.active),'positive')
+    if(g.hasTrapSight?.())btn($('statuses'),'<b>👁</b>罠みえ',()=>map(),'positive')
     for(const key in u.status){
       const chip=btn($('statuses'),'<b>'+marks[key]+'</b>'+status[key][0]+' '+u.status[key],()=>companion(live.active),status[key][4]?'positive':'negative')
       chip.title=status[key][2]
@@ -249,18 +250,33 @@
       const board=$('board')
       const x=.5+(Mochi.x(fx.p)-Mochi.x(g.p))*80/board.width
       const y=.5+(Mochi.y(fx.p)-Mochi.y(g.p))*80/board.height
-      const s=node('span',fx.text,'',$('effects'))
+      const s=node('span',fx.text,fx.cause==='crit'?'crit':'',$('effects'))
       const offset=stacks.get(fx.p)||0
       stacks.set(fx.p,offset+1)
       Object.assign(s.style,{left:100*x+'%',top:'calc('+100*y+'% - '+offset*22+'px)',color:fx.color,
         animationDelay:fx.cause==='poison'?'0ms':'35ms',animationDuration:fx.cause==='poison'?'.4s':''})
     }
-    if(cmd==='enemy'&&g.strikes.length){
+    const critEnemy=cmd==='enemy'&&g.fx.some(f=>f.cause==='crit')
+    const critAlly=cmd!=='enemy'&&g.fx.some(f=>f.cause==='crit')
+    if(critEnemy){
+      beep([220,130,72],.11)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        $('field').animate([{borderColor:'#ff2e1a',boxShadow:'0 0 28px #ff2e1a'},{}],460)
+        $('board').animate([{translate:'0'},{translate:'-6px 3px'},{translate:'6px -3px'},{translate:'-3px'},{translate:'0'}],260)
+      }
+    }else if(cmd==='enemy'&&g.strikes.length){
       beep([155,88],.09)
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         $('field').animate([{borderColor:'#ff674a',boxShadow:'0 0 18px #e75531'},{}],360)
     }
-    if(cmd==='spring')beep([440,659,988,1318],.08)
+    if(critAlly){
+      beep([587,880,1175,1760],.07)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $('field').animate([{borderColor:'#ffe64d',boxShadow:'0 0 22px #ffcf33'},{}],340)
+    }else if(g.roomFx?.length){
+      const rt=g.roomFx[0].type
+      beep(rt==='meteor'?[784,988,1318,659]:rt==='clean'?[523,659,784,1046]:rt==='sense'?[880,1046,1318]:[440,392,523,349],.08)
+    }else if(cmd==='spring')beep([440,659,988,1318],.08)
     else if(g.blasts?.length)beep([140,90,62],.12)
     else if(cmd==='travel')beep([587,740,880,1175],.12)
     else if(cmd==='pay'||cmd==='sell'||cmd==='payMove'||g.fx.some(f=>f.text.endsWith('G')))beep([880,1175],.06)
@@ -338,19 +354,21 @@
     ])
     chapter('bag','おみせと雪景色（6〜20階）',[
       ['コイン','1階から「もちコイン」が手に入るよ。どうぐ枠は使わないよ。'],
-      ['おみせ','6〜25階に時々登場。じゅうたんの品は乗っても自動では拾わないよ。「あしもと」から拾うかポッケに入れ、出口脇の店員さん（店の印）に話してお会計。不要な品をじゅうたんに置いて売れるよ。'],
+      ['おみせ','6〜29階に時々登場。じゅうたんの品は乗っても自動では拾わないよ。「あしもと」から拾うかポッケに入れ、出口脇の店員さん（店の印）に話してお会計。不要な品をじゅうたんに置いて売れるよ。おかいもの券は超希少レア品！'],
       ['泥棒','未精算のまま出口から出ようとすると確認が出るよ。払わずに出たり、掘った壁・壁抜けで外に出たり、店員に手を出すと泥棒に！ 商人もちめは2倍速・超強力だよ。'],
       ['さむい','16〜20階の雪景色は「さむい」環境。おなかが2ターンごとに減り、移動しなかったターンは冷えで1ダメージ。住処・おみせの室内、ぽかぽか（ほかほかシチュー・しょうが湯等）、もこもこマフラー・わた雪マント・いろりの羽織、ゆきだるまもちめで防げるよ。'],
       ['凍結','かちこち（凍結）中は動けず、受けるダメージが1.3倍になるよ（さむさダメージでは増えず解けない）。'],
       ['透明','敵がすけすけになると完全に姿が見えなくなるよ。攻撃や投げ物はそのまま当たるよ。']
     ])
-    chapter('skill','旅パーティ・廃墟・新どうぐ（11〜25階）',[
-      ['旅の印','11〜25階の空き部屋に「旅のもちめパーティ」が登場！ リーダー（★付き）に話しかけると1出会い1回、もちコインでいれもの拡張・レベル上限＋10・二択のおやつ・仲間のうりょく伝授（最大4枠・上書き可）が受けられるよ。'],
+    chapter('skill','旅パーティ・廃墟・新どうぐ（11〜30階）',[
+      ['旅の印','11〜29階の空き部屋に「旅のもちめパーティ」が登場！ リーダー（★付き）に話しかけると1出会い1回、もちコインでいれもの拡張・レベル上限＋10・二択のおやつ・仲間のうりょく伝授（最大4枠・上書き可）が受けられるよ。'],
       ['つえ投げ','つえを敵に投げつけると、振ったときと同じ効果が発動して消えるよ。残り0回でもOK！'],
       ['つぼ・掘る','いやしのつぼは押すと操作キャラ全回復（状態異常は非治療）。ばくはつのつぼは押し・投げで3×3大爆発（壁・床どうぐ破壊、おみせ商品巻き込みは代金加算）。ほりほりのつえは直線上の壁を5マス掘れるよ。'],
-      ['廃墟','21〜25階は環境効果なしの廃墟エリア。25階に確定ハウスはなく、階段を降りればクリア！'],
-      ['壁内','おばけもちめは壁の中を移動。かべぬけ無しでは壁内のおばけに攻撃が当たらないよ。'],
-      ['分裂・融合','うまりもちめのぐらぐらは部屋全体40ダメ（浮いていれば無効）。スライムもちめは被弾で分裂（味方分裂体は最大2体・位置入替可）。くろ×しろは同室接近・通路隣接でモノクロもちめに融合するよ。']
+      ['廃墟','21〜30階は環境効果なしの廃墟エリア。26〜30階は廃墟後半で強化とりもちめ・おの・ゾンビ・あくま・とかげの5種が登場！'],
+      ['かいしん','かいしんぶき（きこりの大おの等）、「かいしんこうげき」、二つ名「はりきっている」を持つ場合のみ、通常攻撃が確率で1.5倍のかいしん攻撃になるよ。'],
+      ['新ほん類','ほしぞらの絵本（同室敵に固定50ダメ・住民/旅/店員保護）、おそうじの絵本（フロア全罠消去）、めがねの絵本（その階の罠を全可視化）、あわてんぼうの絵本（同室混乱）を活用しよう！'],
+      ['30階決戦','30階は広い中部屋が2つの専用構造！ スタート中部屋で準備し、階段中部屋の確定・中部屋もちめハウスを抜けて階段を降りればクリア！'],
+      ['壁・融合','おばけもちめは壁の中を移動。うまりもちめのぐらぐらは固定40ダメ（浮遊無効）。スライムもちめは被弾で分裂。くろ×しろはモノクロもちめに融合するよ。']
     ])
     chapter('book','パソコンの操作',[
       ['移動','矢印・テンキー・WASD。斜めは Q E / Y V。隣の床をクリックしても1歩。右クリックか Shift ＋ 方向で向きだけ変更。'],
@@ -492,6 +510,10 @@
     if(e.kind==='pixel')p('通常攻撃でときどきのろのろに。友好度がとても上がりづらいけど、最大100で仲間になるよ。')
     if(e.kind==='jelly'&&!e.title)p('通常攻撃で分裂するよ。分裂状況：'+(e.hasSplit?'分裂済み！ 炭酸系を贈ろう':'まだ分裂していない'))
     if(e.kind==='mono'&&!e.title)p('すべての悪い状態を弾いてHP30回復（良い状態は有効）。悪い状態を無効化された回数　'+(e.debuffsBlocked||0)+' / 3')
+    if(e.kind==='axe')p('かいしん攻撃（1.5倍）としぜん系への与ダメUP持ち。かいしんぶきを外して贈ると仲間になるよ。')
+    if(e.kind==='zombie'&&!e.title)p('被弾で少し回復（倒せば回復なし）＆がぶがぶでふにゃふにゃに。'+(e.debuffedEver?'悪い状態を付与済み（別の子を探そう）':'悪い状態なしで通常攻撃　'+(e.cleanHits||0)+' / 6'))
+    if(e.kind==='devil'&&!e.title)p('直線上に「ぐるぐるまほう」を放つ（鏡やつやつやで反射）。ぐるぐるまほうを防いだ回数　'+(e.spinBlocked||0)+' / 2')
+    if(e.kind==='lizard'&&!e.title)p('隣から殴るとうろこで反撃！ 悪い状態を「だっぴ」で一括解除するよ。だっぴ状況：'+(e.shedDone?'発動済み！ 友好度60以上で誘えるよ':'まだ発動していない'))
     if(e.asleep)p('近づくと起きることがあるよ。話しかけると必ず起きるよ。')
   }
   function travelDialog(member){

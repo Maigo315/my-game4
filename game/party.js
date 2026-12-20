@@ -84,7 +84,7 @@
       this.effect(e.p,'♥ '+e.bond,'#ffaabe')
       if(e.bond>=R.friendly)this.say('葉っぱがゆれた。めのあいずが届きそう！')
     },
-    needsGift(e){return ['food','any','coffee','polished','sweet','syrup','armor','soda'].includes(S[e.kind].join)},
+    needsGift(e){return ['food','any','coffee','polished','sweet','syrup','armor','soda','critWeapon'].includes(S[e.kind].join)},
     gifts(e){
       if(e.title||e.shopkeeper)return []
       const need=S[e.kind].join
@@ -92,6 +92,7 @@
         need==='syrup'&&['tea','nectar'].includes(it.id)||
         need==='armor'&&it.type==='armor'||
         need==='soda'&&Mochi.items[it.id].carbonated||
+        need==='critWeapon'&&it.type==='weapon'&&Mochi.items[it.id].crit||
         need==='sweet'&&Mochi.items[it.id].japanese||need==='polished'&&it.plus>=3&&['weapon','armor'].includes(it.type)))
     },
     hint(e){
@@ -101,6 +102,13 @@
       if(e.bond<R.friendly)return 'はなしかけて、友好度を'+R.friendly+'まで上げよう。'
       switch(S[e.kind].join){
         case 'armor':if(!this.gifts(e).length)return '装備していないぼうぐをひとつプレゼントしよう。';break
+        case 'critWeapon':if(!this.gifts(e).length)return 'かいしん攻撃が出るぶき（きこりの大おの・ほしくだきの斧など）を外してプレゼントしよう。';break
+        case 'cleanHits6':
+          if(e.debuffedEver)return 'この子に悪い状態を付けてしまったね。別のゾンビもちめを探そう。'
+          if(!(e.cleanHits>=6))return '悪い状態を付けずに通常攻撃を6回当てよう。今 '+(e.cleanHits||0)+' / 6 回。'
+          break
+        case 'spinBlocked2':if(!(e.spinBlocked>=2))return 'この子の「ぐるぐるまほう」を2回防ごう（きらきら・おまもりリボン・しろ・モノクロ等）。今 '+(e.spinBlocked||0)+' / 2 回。';break
+        case 'shed':if(!e.shedDone)return 'この子に悪い状態を付けて、「だっぴ」で解除させよう。';break
         case 'buriedHall':if(this.room[e.p]>=0)return 'この子が通路にいる状態で誘おう（そよ風・いれかえのつえ等を使おう）。';break
         case 'soda':
           if(!e.hasSplit)return 'まずこの子を通常攻撃して分裂させよう。'

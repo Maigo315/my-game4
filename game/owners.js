@@ -9,7 +9,8 @@
     chilly:['ひんやりした','通常攻撃でときどき相手をかちこち（凍結）にする。','#74dcff'],
     sneaky:['こっそりした','戦闘中、ときどきすけすけ（完全透明）になって姿を消す。','#b4c6e8'],
     glossy:['つやつやな','こだま鏡のように、つえ・すいすいまほう等の直線効果を跳ね返す（投げたものは当たる）。','#7ff0ff'],
-    hungry:['はらぺこな','通常攻撃を当てると、ときどきこちらのおなかを減らす。','#ffaa5e']
+    hungry:['はらぺこな','通常攻撃を当てると、ときどきこちらのおなかを減らす。','#ffaa5e'],
+    eager:['はりきっている','通常攻撃がときどきかいしん攻撃（1.5倍ダメージ）になる。','#ff643b']
   }
   const complaints={
     round:'ひとつぶも残ってないよ！',pink:'ふたりで半分こしたかったのに！',rice:'おべんとうのあとに食べるはずが！',
@@ -26,9 +27,18 @@
     buried:'せっかく部屋に埋めておいたのに、掘り返したな！',
     pixel:'ｶﾞﾋﾞｰﾝ!!　ｵﾔﾂｶﾞ　ｷｴﾃﾙヨ!!',
     jelly:'ぷるぷる震えるくらい悔しいよ！',
-    mono:'白黒はっきりつけようじゃないか、おやつの行方！'
+    mono:'白黒はっきりつけようじゃないか、おやつの行方！',
+    axe:'おれのおやつを真っ二つにしたのは誰だーっ！',
+    zombie:'うぅ……おやつ……かえして……おなかすいた……。',
+    devil:'ひひっ、ぼくのおやつを食べた罰、たっぷり受けてもらうよ！',
+    lizard:'うろこが逆立つくらい悔しいぞ！　返してもらう！'
   }
-  const prizes=[['song','polish','coffee','rush','nectar','healJar','boomJar'],['maple','iceblade','moonblade'],['quilt','hearth','mirrorCloak'],['acorn','luckyBell']]
+  const prizes=[
+    ['song','polish','coffee','rush','nectar','healJar','boomJar','meteorBook','clearTrapsBook','panicBook'],
+    ['maple','iceblade','moonblade','starAxe'],
+    ['quilt','hearth','mirrorCloak','thornMail'],
+    ['acorn','luckyBell','sightCharm']
+  ]
   Object.assign(Game.prototype,{
     taste(){
       if(this.p!==this.treat||this.ownerDue||this.floor>=Mochi.floors.length)return false
@@ -40,8 +50,10 @@
     },
     arriveOwner(){
       this.ownerDue=false
-      const cells=this.vacant().filter(p=>this.room[p]>0&&this.room[p]!==this.home?.room&&
+      let cells=this.vacant().filter(p=>this.room[p]>0&&this.room[p]!==this.home?.room&&
         this.room[p]!==this.house?.room&&this.room[p]!==this.shop?.room&&this.room[p]!==this.travel?.room&&dist(p,this.p)>7)
+      if(!cells.length)cells=this.vacant().filter(p=>this.room[p]!==this.house?.room&&dist(p,this.p)>5)
+      if(!cells.length)cells=this.vacant()
       const e=this.spawn(this.pick(this.def.pool),this.pick(cells))
       this.crown(e,this.pick(Object.keys(titles)))
       this.cue('owner','おやつの持ち主が来た！',this.name(e)+'がいるよ。倒さずに階段へ逃げてもいいよ。','snack',2100)

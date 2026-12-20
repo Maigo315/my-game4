@@ -15,7 +15,47 @@
     return goal ? 0 : new Set(first.keys())
   }
 
+  function generateTwinHall(g){
+    const tiles=Array.from({length:W*H},(_,p)=>x(p)&&x(p)<W-1&&y(p)&&y(p)<H-1?'#':'X')
+    const rooms=[],room=Array(W*H).fill(-1)
+    // Two half-floor medium halls (14x17 = 238 tiles each) separated by a 5-tile stone wall.
+    const specs=[[2,3,14,17],[21,3,14,17]]
+    specs.forEach(([l,t,w,h],i)=>{
+      const cells=[]
+      for(let a=l;a<l+w;a++)for(let b=t;b<t+h;b++){
+        const p=b*W+a
+        room[p]=i;tiles[p]='.';cells.push(p)
+      }
+      rooms.push({cells,mid:l+Math.floor(w/2)+W*(t+Math.floor(h/2))})
+    })
+    // Connect the two medium halls with 2-3 corridors so players have tactical options.
+    const ys=[5+g.int(4),14+g.int(4)]
+    if(g.random()<.5)ys.push(11)
+    for(const cy of ys)for(let cx=15;cx<=21;cx++)tiles[cy*W+cx]='.'
+    const start=(2+4+g.int(4))+W*(3+6+g.int(5))
+    const stairs=(21+6+g.int(5))+W*(3+5+g.int(7))
+    tiles[stairs]='>'
+    // Light tactical terrain away from doorways, start and stairs.
+    const open=rooms.map((r,i)=>g.shuffle(r.cells.filter(p=>tiles[p]==='.'&&
+      dist(p,start)>3&&dist(p,stairs)>3&&axes.every(d=>room[p+d]===i))))
+    for(const [ri,mirrors,spikes] of [[0,1,2],[1,2,3]]){
+      for(let k=0;k<mirrors&&open[ri].length;k++)tiles[open[ri].pop()]='*'
+      for(let k=0;k<spikes&&open[ri].length;k++)tiles[open[ri].pop()]='^'
+    }
+    const flip=(g.state>>>16)&3
+    const project=p=>(flip&1?W-1-x(p):x(p))+W*(flip&2?H-1-y(p):y(p))
+    const map={
+      tiles:tiles.map((_,p)=>tiles[project(p)]),room:room.map((_,p)=>room[project(p)]),
+      rooms:rooms.map(r=>({mid:project(r.mid),cells:r.cells.map(project)})),
+      start:project(start),stairs:project(stairs),island:[],springs:[],home:null,shop:null
+    }
+    map.ground=search(map.start,p=>'.>'.includes(map.tiles[p]),null,axes)
+    if(!map.ground.has(map.stairs)||map.rooms.some(r=>!r.cells.some(p=>map.ground.has(p))))return null
+    return map
+  }
+
   function generate(g,def){
+    if(def.twinHall)return generateTwinHall(g)
     const tiles=Array.from({length:W*H},(_,p)=>x(p)&&x(p)<W-1&&y(p)&&y(p)<H-1?'#':'X')
     const {island:treasure,home:dwelling,shop:hasShop}=g.draws
     const shopRoom=hasShop?g.pick(dwelling?[1,2]:[1,2,3]):-1

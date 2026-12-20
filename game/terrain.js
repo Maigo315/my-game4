@@ -63,7 +63,7 @@
     const layer=target||canvas(unit*W,unit*H),c=layer.getContext('2d')
     c.setTransform(1,0,0,1,0,0)
     c.clearRect(0,0,layer.width,layer.height)
-    const {tiles}=g,autumn=g.def.autumn,snow=g.def.snow,ruin=g.def.ruin
+    const {tiles}=g,autumn=g.def.autumn,snow=g.def.snow,ruin=g.def.ruin,deep=g.def.deepRuin
     const atlas=ruin&&ruinImg?.naturalWidth?ruinImg:snow&&snowImg?.naturalWidth?snowImg:img
     let seed=g.seed+g.floor*311
     const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -113,7 +113,7 @@
       // Calm slate-blue wash keeps bright white characters and glowing items cleanly legible.
       c.fillStyle='#7896b828';c.fillRect(0,0,layer.width,layer.height)
     }else if(ruin){
-      c.fillStyle='#5c566614';c.fillRect(0,0,layer.width,layer.height)
+      c.fillStyle=deep?'#3b304f22':'#5c566614';c.fillRect(0,0,layer.width,layer.height)
     }
     for(let p=0;p<tiles.length;p++){
       const l=x(p)*unit,t=y(p)*unit
@@ -271,8 +271,8 @@
       for(let i=0;i<220;i++){
         const a=rand()*layer.width,b=rand()*layer.height
         if(tiles[Math.floor(b/unit)*W+Math.floor(a/unit)]!=='.')continue
-        dot(a,b,snow?4.5:6,snow?4.5:6,ruin?'#c8f4ff26':snow?'#e8f8ff2c':'#ffffaf30')
-        dot(a,b,1.6,1.6,ruin?'#d6f8ff':snow?'#f4fbff':g.floor>=8?'#fff4b4':'#e3ffff')
+        dot(a,b,snow?4.5:6,snow?4.5:6,deep?'#ffe49e2c':ruin?'#c8f4ff26':snow?'#e8f8ff2c':'#ffffaf30')
+        dot(a,b,1.6,1.6,deep?'#ffe8a6':ruin?'#d6f8ff':snow?'#f4fbff':g.floor>=8?'#fff4b4':'#e3ffff')
       }
     }
     if(g.home){

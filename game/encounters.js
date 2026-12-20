@@ -17,7 +17,7 @@
     },
     plant(u){
       const p=this.pos(u)
-      this.traps.set(p,{id:'glue',owner:u.id,wild:!!u.enemy,seen:this.inSight(p)})
+      this.traps.set(p,{id:'glue',owner:u.id,wild:!!u.enemy,seen:this.inSight(p)||!!this.hasTrapSight?.()})
       this.effect(p,'べたっ','#ffc692')
     },
     support(e){
@@ -146,6 +146,20 @@
         e.nextSpell=this.turn+R.chillDelay
         e.face=toward(e.p,this.p)
         return this.cast(e,'chillHand',this.active)
+      }
+      if(e.kind==='devil'&&!(e.nextSpell>this.turn)&&!this.active.status.hide&&d>=1&&d<=R.spinRange){
+        const dir=toward(e.p,this.p)
+        if(e.p+dir*d===this.p){
+          let clear=true
+          for(let q=e.p+dir;q!==this.p;q+=dir){
+            if('#XH'.includes(this.tiles[q])||this.at(q)||this.travelerAt?.(q)){clear=false;break}
+          }
+          if(clear&&this.random()<R.spinCastRate){
+            e.nextSpell=this.turn+R.spinDelay
+            e.face=dir
+            return this.cast(e,'spinSpell')
+          }
+        }
       }
       return false
     },

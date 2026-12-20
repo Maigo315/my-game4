@@ -87,16 +87,31 @@
   add('moonblade','weapon','いせきの光剣','限定。こうげき＋9。通常攻撃のたびに与ダメージの20%（最低2）たいりょくを回復。',Infinity,'atk',9)
   add('mirrorCloak','armor','かがみのマント','限定。ぼうぎょ＋9。のろのろ・しょんぼり・ふにゃふにゃを防ぐ。',Infinity,'def',9)
   add('luckyBell','charm','まねき鈴','限定。敵がどうぐやコインを落としやすくなり、入手もちコインが1.5倍になる。',Infinity,'lucky')
+  add('critAxe','weapon','きこりの大おの','こうげき＋9。通常攻撃がときどきかいしん攻撃（1.5倍）になる。おのもちめへの贈り物にも。',18,'atk',9)
+  add('meteorBook','book','ほしぞらの絵本','同じ部屋（通路では周囲5×5）の敵全員に固定50ダメージ。住民・旅パーティ・非敵対の店員には当たらない。',16,'roomHurt',50,2)
+  add('clearTrapsBook','book','おそうじの絵本','この階にあるすべての罠（未発見・設置罠を含む）をきれいに消去する。階段やどうぐ・鏡はそのまま。',10,'clearTraps',0,1)
+  add('senseTrapsBook','book','めがねの絵本','この階にいるあいだ、すべての未発見の罠が見えるようになる。次の階でリセット。',8,'senseTraps',0,1)
+  add('panicBook','book','あわてんぼうの絵本','同じ部屋（通路では周囲5×5）の野生のもちめ全員をぐるぐる（混乱）にする。非敵対の店員には当たらない。',14,'room','confuse',2)
+  add('mightyTea','med','まもりの甘酒','たいりょくを25回復し、ぷにぷに（ぼうぎょ＋3）ときらきら（状態異常予防）になる。',16,'fortify',25)
+  add('ruinLance','weapon','いせきの長槍','こうげき＋12。古の遺跡で鍛えられた鋭い長槍。',24,'atk',12)
+  add('ruinPlate','armor','こだいの石鎧','ぼうぎょ＋12。重厚な石板で組まれた強固なよろい。',24,'def',12)
+  add('starAxe','weapon','ほしくだきの斧','限定。こうげき＋11。通常攻撃が30%でかいしん攻撃（1.5倍）になる。おのもちめへの贈り物にも。',Infinity,'atk',11)
+  add('thornMail','armor','いばらの羽織','限定。ぼうぎょ＋11。隣から通常攻撃を受けると、相手にも受けたダメージの25%（最低4）を跳ね返す。',Infinity,'def',11)
+  add('sightCharm','charm','みとおしの眼鏡','限定。主人公が装備しているあいだ、フロアの未発見の罠がすべて見え、自然回復が＋1される。',Infinity,'trapSight')
   items.cloud.carbonated=items.rush.carbonated=items.fizzCider.carbonated=true
+  items.critAxe.crit=.25;items.starAxe.crit=.30
+  items.coupon.rare=true
   const prices={
     twig:220,cloak:220,charm:480,lunch:120,bread:180,star:140,tea:130,mint:160,cloud:220,rush:250,
     seed:150,polish:340,cleanse:200,song:360,heal:380,nap:300,gust:300,jar:320,
     fork:480,spoon:320,shell:500,boots:420,pin:460,ribbon:400,coffee:240,milk:170,dusk:280,
     lull:380,pudding:220,cocoa:210,daifuku:230,lotus:420,mum:170,wax:480,syrup:300,mist:260,
     maple:960,quilt:960,acorn:1100,iceblade:1150,hearth:1200,
-    nectar:280,stew:250,ginger:210,muffler:520,parka:640,icicle:620,warpSeed:260,coupon:450,swapWand:380,
+    nectar:280,stew:250,ginger:210,muffler:520,parka:640,icicle:620,warpSeed:260,coupon:1800,swapWand:380,
     tunnelWand:380,healJar:540,boomJar:520,fizzCider:260,ruinSword:760,ruinShield:780,
-    moonblade:1350,mirrorCloak:1350,luckyBell:1250
+    moonblade:1350,mirrorCloak:1350,luckyBell:1250,
+    critAxe:700,meteorBook:560,clearTrapsBook:420,senseTrapsBook:360,panicBook:440,mightyTea:320,
+    ruinLance:920,ruinPlate:940,starAxe:1550,thornMail:1500,sightCharm:1450
   }
   for(const [id,p] of Object.entries(prices))items[id].price=p
   const traps={
@@ -133,20 +148,25 @@
   supplies[9].splice(1,0,'coffee')
   supplies.push(
     ['nectar','tea','lotus','daifuku','syrup','wax','polish','pudding','seed','cloud','warpSeed'],
-    ['nectar','tea','mum','lull','fork','polish','star','mist','rush','lunch','coupon'],
+    ['nectar','tea','mum','lull','fork','polish','star','mist','rush','lunch','clearTrapsBook'],
     ['nectar','stew','wax','lotus','daifuku','shell','cloud','bread','nap','swapWand'],
-    ['nectar','ginger','polish','syrup','mist','pudding','rush','star','gust','muffler'],
+    ['nectar','ginger','polish','syrup','mist','pudding','rush','star','gust','muffler','panicBook'],
     ['nectar','stew','lull','daifuku','mum','wax','shell','coffee','rush','parka'],
-    ['nectar','muffler','stew','ginger','icicle','polish','rush','seed','warpSeed','bread'],
-    ['nectar','ginger','nectar','stew','parka','polish','lull','swapWand','coffee','mint'],
+    ['nectar','muffler','stew','ginger','icicle','polish','rush','seed','warpSeed','bread','mightyTea'],
+    ['nectar','ginger','nectar','stew','parka','polish','lull','swapWand','coffee','mint','meteorBook'],
     ['nectar','nectar','stew','ginger','icicle','muffler','rush','song','warpSeed','daifuku'],
     ['nectar','ginger','nectar','stew','parka','polish','lull','swapWand','coffee','rush','healJar'],
-    ['nectar','nectar','stew','ginger','lull','rush','song','warpSeed','swapWand','coffee'],
+    ['nectar','nectar','stew','ginger','lull','rush','song','warpSeed','swapWand','coffee','panicBook'],
     ['nectar','fizzCider','healJar','boomJar','ruinSword','polish','cloud','tunnelWand','swapWand','lunch'],
-    ['nectar','fizzCider','healJar','boomJar','ruinShield','polish','rush','lull','warpSeed','pudding'],
-    ['nectar','fizzCider','healJar','boomJar','ruinSword','polish','cloud','song','tunnelWand','stew'],
-    ['nectar','fizzCider','healJar','boomJar','ruinShield','polish','rush','swapWand','warpSeed','coffee'],
-    ['nectar','fizzCider','healJar','boomJar','lull','rush','song','warpSeed','swapWand','tunnelWand'])
+    ['nectar','fizzCider','healJar','boomJar','ruinShield','critAxe','polish','rush','lull','warpSeed','pudding'],
+    ['nectar','fizzCider','healJar','boomJar','ruinSword','polish','cloud','song','tunnelWand','stew','mightyTea'],
+    ['nectar','fizzCider','healJar','boomJar','ruinShield','critAxe','polish','rush','swapWand','warpSeed','senseTrapsBook'],
+    ['nectar','fizzCider','healJar','boomJar','lull','rush','meteorBook','warpSeed','swapWand','tunnelWand','mightyTea'],
+    ['nectar','fizzCider','healJar','critAxe','ruinLance','polish','panicBook','clearTrapsBook','warpSeed','stew'],
+    ['nectar','fizzCider','healJar','boomJar','ruinPlate','polish','meteorBook','mightyTea','rush','swapWand'],
+    ['nectar','fizzCider','healJar','critAxe','ruinLance','polish','senseTrapsBook','lull','warpSeed','coffee'],
+    ['nectar','fizzCider','healJar','boomJar','ruinPlate','meteorBook','clearTrapsBook','panicBook','mightyTea','rush'],
+    ['healJar','meteorBook','clearTrapsBook','senseTrapsBook','panicBook','mightyTea','nectar','rush','lull','warpSeed'])
   hazards.push(
     ['poison','blow','spin','call','sleep','pop','glue'],
     ['rust','glue','pop','spin','change','noise','warp'],
@@ -162,12 +182,17 @@
     ['boom','curse','spin','call','poison','glue','warp'],
     ['boom','blow','mute','strip','call','sleep','warp','glue'],
     ['boom','call','spin','curse','poison','noise','warp','glue'],
-    ['boom','call','sleep','spin','glue','change','noise','warp'])
+    ['boom','call','sleep','spin','glue','change','noise','warp'],
+    ['boom','spin','call','poison','glue','warp','pop'],
+    ['boom','curse','spin','call','sleep','warp','glue'],
+    ['boom','blow','mute','strip','call','spin','warp','glue'],
+    ['boom','call','spin','curse','poison','noise','warp','glue'],
+    ['pop','glue','spin','sleep'])
   supplies[5].push('warpSeed')
-  supplies[6].push('coupon')
-  supplies[7].push('swapWand','tunnelWand')
+  supplies[7].push('swapWand','tunnelWand','senseTrapsBook')
+  supplies[9].push('clearTrapsBook')
   supplies[10].push('boomJar')
   supplies[11].push('healJar')
-  supplies[17].push('fizzCider')
+  supplies[17].push('fizzCider','critAxe')
   floors.forEach((f,i)=>{f.supplies=supplies[i];f.hazards=hazards[i]})
 })()
