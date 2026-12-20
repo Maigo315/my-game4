@@ -1,0 +1,10 @@
+node_modules/
+.qa/
+/AI相談用/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+__MACOSX/
+._*
